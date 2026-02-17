@@ -22,7 +22,7 @@ import {
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
-  Download, Link, X,
+  Download, Link, X, SendHorizontal,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,

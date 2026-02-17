@@ -182,6 +182,59 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/refine", async (req, res) => {
+    try {
+      const { previousOutput, refinementRequest, toneId, persona = "general", gender = "neutral" } = req.body;
+
+      if (!previousOutput || typeof previousOutput !== "string" || previousOutput.trim().length === 0) {
+        return res.status(400).json({ message: "אין טקסט לשיפור" });
+      }
+
+      if (!refinementRequest || typeof refinementRequest !== "string" || refinementRequest.trim().length === 0) {
+        return res.status(400).json({ message: "נא לכתוב מה לשנות" });
+      }
+
+      const tonePrompt = toneId && tonePrompts[toneId] ? tonePrompts[toneId] : "";
+      const personaInstruction = persona && personaInstructions[persona] ? `\n- ${personaInstructions[persona]}` : "";
+      const genderInstruction = gender && genderInstructions[gender] ? `\n- חובה: ${genderInstructions[gender]}` : "";
+
+      const systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. אתה כרגע במצב "שיפור" (Refinement Mode).
+כללים:
+- כתוב אך ורק בעברית
+- קיבלת טקסט שכבר נוצר קודם. תפקידך לערוך ולשפר אותו לפי בקשת המשתמש
+- אל תתחיל מחדש - עבוד על הטקסט הקיים ושנה רק את מה שהמשתמש מבקש
+- שמור על הטון והסגנון הקיימים אלא אם המשתמש מבקש במפורש לשנות אותם${tonePrompt ? `\n- הטון הנוכחי: ${tonePrompt}` : ""}${personaInstruction}${genderInstruction}
+- החזר רק את הטקסט המעודכן, ללא הסברים או הערות`;
+
+      const userContent = `הטקסט הקיים:\n${previousOutput}\n\nבקשת השינוי:\n${refinementRequest}`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [
+          {
+            role: "user",
+            content: userContent,
+          },
+        ],
+      });
+
+      const refinedText = message.content[0].type === "text" ? message.content[0].text : "";
+
+      return res.json({ refinedText });
+    } catch (error: any) {
+      console.error("Refine error:", error?.status, error?.message || error);
+      if (error?.status === 401 || error?.message?.includes("401")) {
+        return res.status(500).json({ message: "מפתח API לא תקין." });
+      }
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בשיפור הטקסט. נסו שוב." });
+    }
+  });
+
   app.post("/api/enhance", async (req, res) => {
     try {
       const { text } = req.body;
