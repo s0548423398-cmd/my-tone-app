@@ -43,14 +43,18 @@ type LengthOption = "short" | "normal" | "detailed";
 type AudienceOption = "casual" | "professional" | "formal";
 type AppMode = "rewrite" | "reply";
 type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academic" | "writer" | "lawyer" | "techie" | "customer-service" | "teacher" | "hr" | "realtor" | "food-blogger" | "coach" | "financial" | "designer" | "health" | "technician";
-type GenderOption = "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "neutral";
+type GenderOption = "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female";
 
-const genderOptions: { value: GenderOption; label: string; senderIcon: LucideIcon; receiverIcon: LucideIcon }[] = [
-  { value: "male-to-female", label: "גבר לאישה", senderIcon: User, receiverIcon: UserRound },
-  { value: "female-to-male", label: "אישה לגבר", senderIcon: UserRound, receiverIcon: User },
-  { value: "male-to-male", label: "גבר לגבר", senderIcon: User, receiverIcon: User },
-  { value: "female-to-female", label: "אישה לאישה", senderIcon: UserRound, receiverIcon: UserRound },
-  { value: "neutral", label: "כללי", senderIcon: Users, receiverIcon: Users },
+const genderOptions: { value: GenderOption; label: string }[] = [
+  { value: "neutral", label: "\u{1F465} \u05DB\u05DC\u05DC\u05D9 / \u05E8\u05D1\u05D9\u05DD" },
+  { value: "male-to-female", label: "\u{1F468} \u27A4 \u{1F469} (\u05D2\u05D1\u05E8 \u05DC\u05D0\u05D9\u05E9\u05D4)" },
+  { value: "female-to-male", label: "\u{1F469} \u27A4 \u{1F468} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05D2\u05D1\u05E8)" },
+  { value: "male-to-male", label: "\u{1F468} \u27A4 \u{1F468} (\u05D2\u05D1\u05E8 \u05DC\u05D2\u05D1\u05E8)" },
+  { value: "female-to-female", label: "\u{1F469} \u27A4 \u{1F469} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05D0\u05D9\u05E9\u05D4)" },
+  { value: "male-to-plural", label: "\u{1F468} \u27A4 \u{1F465} (\u05D2\u05D1\u05E8 \u05DC\u05E8\u05D1\u05D9\u05DD)" },
+  { value: "female-to-plural", label: "\u{1F469} \u27A4 \u{1F465} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05E8\u05D1\u05D9\u05DD)" },
+  { value: "plural-to-male", label: "\u{1F465} \u27A4 \u{1F468} (\u05E8\u05D1\u05D9\u05DD \u05DC\u05D2\u05D1\u05E8)" },
+  { value: "plural-to-female", label: "\u{1F465} \u27A4 \u{1F469} (\u05E8\u05D1\u05D9\u05DD \u05DC\u05D0\u05D9\u05E9\u05D4)" },
 ];
 
 const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
@@ -354,7 +358,7 @@ export default function Home() {
       <main className="mx-auto max-w-5xl px-4 py-8">
         <section className="mb-6">
           <div className="flex justify-center mb-5" data-testid="control-mode">
-            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+            <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
               <button
                 onClick={() => setAppMode("rewrite")}
                 className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
@@ -454,7 +458,7 @@ export default function Home() {
             קהל יעד
           </h2>
           <div className="flex justify-center" data-testid="control-audience">
-            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+            <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
               {audienceOptions.map((opt) => {
                 const AudIcon = opt.icon;
                 return (
@@ -516,7 +520,7 @@ export default function Home() {
             אורך התוצאה
           </h2>
           <div className="flex justify-center" data-testid="control-length">
-            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+            <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
               {lengthOptions.map((opt) => (
                 <button
                   key={opt.value}
@@ -540,31 +544,25 @@ export default function Home() {
             פנייה (ממי למי):
           </h2>
           <div className="flex justify-center" data-testid="control-gender">
-            <div className="inline-flex flex-wrap justify-center rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-1">
-              {genderOptions.map((opt) => {
-                const SenderIcon = opt.senderIcon;
-                const ReceiverIcon = opt.receiverIcon;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => setSelectedGender(opt.value)}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg transition-all ${
-                      selectedGender === opt.value
-                        ? "bg-blue-600 text-white shadow-md"
-                        : "text-slate-600 dark:text-slate-300"
-                    }`}
-                    data-testid={`button-gender-${opt.value}`}
-                  >
-                    <SenderIcon className="h-3.5 w-3.5" />
-                    <span className="text-xs opacity-70">
-                      {selectedGender === opt.value ? "\u2190" : "\u2190"}
-                    </span>
-                    <ReceiverIcon className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline mr-1">{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <Select
+              value={selectedGender}
+              onValueChange={(v) => setSelectedGender(v as GenderOption)}
+              dir="rtl"
+            >
+              <SelectTrigger
+                className="w-full max-w-xs"
+                data-testid="select-gender-trigger"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {genderOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value} data-testid={`select-gender-${opt.value}`}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </section>
 
