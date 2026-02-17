@@ -13,13 +13,14 @@ import {
   Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel,
   Sparkles, Minimize2, Crown, Feather, Coffee, BookOpen,
   Scale, Target, Smile, Baby, Gem, Wind, Rocket,
-  Copy, Check, Loader2, PenLine, type LucideIcon, HandHeart,
+  Copy, Check, Loader2, type LucideIcon, HandHeart,
   Eraser, FlaskConical, Building2, Headphones, UserCheck,
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
   Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
   Users, UserCog, Building, MessageSquareReply, PenTool,
 } from "lucide-react";
+import logoImg from "@assets/צילום_מסך_2026-02-17_174533_1771343146797.png";
 
 const iconMap: Record<string, LucideIcon> = {
   Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel, HandHeart,
@@ -220,7 +221,7 @@ export default function Home() {
       />
 
       <header className="sticky top-0 z-50 bg-[#1e293b] shadow-lg">
-        <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3.5 relative">
+        <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3 relative">
           <div className="absolute right-5 flex items-center gap-1">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -231,15 +232,15 @@ export default function Home() {
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/15">
-              <PenLine className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold leading-tight text-white" data-testid="text-app-title">
-                במילים אחרות
-              </h1>
-              <p className="text-xs leading-tight text-slate-300">In Other Words</p>
-            </div>
+            <img
+              src={logoImg}
+              alt="במילים אחרות"
+              className="h-[50px] w-auto object-contain"
+              data-testid="img-logo"
+            />
+            <h1 className="text-lg font-bold leading-tight text-white" data-testid="text-app-title">
+              במילים אחרות
+            </h1>
           </div>
           <div className="absolute left-5 [&_button]:text-white [&_button]:hover:bg-white/10">
             <ThemeToggle />
