@@ -51,6 +51,7 @@ server/
 
 ## API Endpoints
 - `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string, gender?: "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female" }` - Returns: `{ rewrittenText: string }`
+- `POST /api/refine` - Body: `{ previousOutput: string, refinementRequest: string, toneId?: string, persona?: string, gender?: string }` - Returns: `{ refinedText: string }`
 
 ## Environment
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
@@ -62,6 +63,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Added Quick Action refinement buttons (Shorten, Expand, Add Details) below output with /api/refine endpoint
 - 2026-02-17: Gender selection redesigned as dropdown with 9 options (including plural addressing), all control bars updated to pastel blue (#E3F2FD)
 - 2026-02-17: Expanded Persona dropdown to 18 writing roles with detailed AI instructions per role
 - 2026-02-17: Header background image (logo.png), PWA setup, download/install modal in sidebar

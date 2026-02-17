@@ -22,7 +22,7 @@ import {
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
-  Download, Link, X, SendHorizontal,
+  Download, Link, X, SendHorizontal, Scissors, FileText, Plus,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -264,6 +264,46 @@ export default function Home() {
     },
   });
 
+  const [refinementText, setRefinementText] = useState("");
+  const [showCustomDetails, setShowCustomDetails] = useState(false);
+
+  const refineMutation = useMutation({
+    mutationFn: async ({ previousOutput, refinementRequest }: { previousOutput: string; refinementRequest: string }) => {
+      const res = await apiRequest("POST", "/api/refine", {
+        previousOutput,
+        refinementRequest,
+        toneId: selectedTone,
+        persona: selectedPersona,
+        gender: selectedGender,
+      });
+      return res.json();
+    },
+    onSuccess: (data: { refinedText: string }) => {
+      setOutputText(data.refinedText);
+      setRefinementText("");
+      setShowCustomDetails(false);
+      const tone = tones.find((t) => t.id === selectedTone);
+      addToHistory(data.refinedText, tone?.hebrewLabel || "");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה",
+        description: error.message || "אירעה שגיאה בשיפור הטקסט",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleQuickRefine = (instruction: string) => {
+    if (!outputText.trim()) return;
+    refineMutation.mutate({ previousOutput: outputText, refinementRequest: instruction });
+  };
+
+  const handleCustomRefine = () => {
+    if (!outputText.trim() || !refinementText.trim()) return;
+    refineMutation.mutate({ previousOutput: outputText, refinementRequest: refinementText });
+  };
+
   const handleToneClick = (tone: Tone) => {
     if (!inputText.trim()) {
       toast({
@@ -313,7 +353,7 @@ export default function Home() {
 
   const tonesForTab = (tab: ToneTab) => tones.filter((t) => t.tab === tab);
 
-  const isAnyLoading = rewriteMutation.isPending || enhanceMutation.isPending;
+  const isAnyLoading = rewriteMutation.isPending || enhanceMutation.isPending || refineMutation.isPending;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
@@ -632,7 +672,7 @@ export default function Home() {
           </Tabs>
         </section>
 
-        {(outputText || rewriteMutation.isPending) && (
+        {(outputText || rewriteMutation.isPending || refineMutation.isPending) && (
           <section ref={outputRef} className="mb-10">
             <Card className={`overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 transition-opacity duration-500 ${
               showResult && !rewriteMutation.isPending ? "opacity-100" : rewriteMutation.isPending ? "opacity-100" : "opacity-0"
@@ -695,6 +735,83 @@ export default function Home() {
                 </div>
               )}
             </Card>
+
+            {outputText && !rewriteMutation.isPending && (
+              <div className="mt-4 space-y-3" data-testid="section-quick-actions">
+                <div className="flex flex-wrap justify-center gap-2" dir="rtl">
+                  <button
+                    onClick={() => handleQuickRefine("קצר את הטקסט. שמור על המסר המרכזי אבל הפוך אותו לתמציתי וקצר יותר.")}
+                    disabled={refineMutation.isPending}
+                    className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all hover:bg-blue-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                    data-testid="button-refine-shorter"
+                  >
+                    <Scissors className="h-4 w-4" />
+                    תקצר לי
+                  </button>
+                  <button
+                    onClick={() => handleQuickRefine("הרחב את הטקסט. הוסף פרטים, עומק ותוכן נוסף תוך שמירה על אותו טון וסגנון.")}
+                    disabled={refineMutation.isPending}
+                    className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all hover:bg-blue-100 dark:hover:bg-slate-700 disabled:opacity-50"
+                    data-testid="button-refine-longer"
+                  >
+                    <FileText className="h-4 w-4" />
+                    תאריך לי
+                  </button>
+                  <button
+                    onClick={() => setShowCustomDetails(!showCustomDetails)}
+                    disabled={refineMutation.isPending}
+                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all disabled:opacity-50 ${
+                      showCustomDetails
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-100 dark:hover:bg-slate-700"
+                    }`}
+                    data-testid="button-refine-custom"
+                  >
+                    <Plus className="h-4 w-4" />
+                    הוסף פרטים
+                  </button>
+                </div>
+
+                {refineMutation.isPending && (
+                  <div className="flex items-center justify-center gap-2 py-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                    <span className="text-sm text-muted-foreground">משפר את הטקסט...</span>
+                  </div>
+                )}
+
+                {showCustomDetails && (
+                  <div className="flex items-center gap-2 mx-auto max-w-lg" dir="rtl" data-testid="input-custom-refine-area">
+                    <input
+                      type="text"
+                      value={refinementText}
+                      onChange={(e) => setRefinementText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          handleCustomRefine();
+                        }
+                      }}
+                      placeholder="כתוב מה לשנות (למשל: 'תוסיף את השם דני' או 'תשנה את השעה ל-18:00')..."
+                      className="flex-1 rounded-lg border border-blue-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-500"
+                      disabled={refineMutation.isPending}
+                      data-testid="input-custom-refine"
+                    />
+                    <Button
+                      size="icon"
+                      onClick={handleCustomRefine}
+                      disabled={!refinementText.trim() || refineMutation.isPending}
+                      data-testid="button-send-refine"
+                    >
+                      {refineMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <SendHorizontal className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         )}
 
