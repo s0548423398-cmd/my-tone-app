@@ -1,37 +1,57 @@
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { tones, categoryColors, type Tone } from "@/lib/tones";
+import { tones, colorStyles, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
-  Shield, Briefcase, Heart, Laugh, GraduationCap, Gavel,
+  Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel,
   Sparkles, Minimize2, Crown, Feather, Coffee, BookOpen,
   Scale, Target, Smile, Baby, Gem, Wind, Rocket,
   Copy, Check, Loader2, PenLine, type LucideIcon, HandHeart,
-  Eraser,
+  Eraser, FlaskConical, Building2, Headphones, UserCheck,
+  BookText, ScrollText, Music, Minus, Newspaper, Brain,
+  Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
+  Smartphone, Swords, Theater,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
-  Shield, Briefcase, Heart, Laugh, GraduationCap, Gavel, HandHeart,
+  Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel, HandHeart,
   Sparkles, Minimize2, Crown, Feather, Coffee, BookOpen,
   Scale, Target, Smile, Baby, Gem, Wind, Rocket,
+  FlaskConical, Building2, Headphones, UserCheck,
+  BookText, ScrollText, Music, Minus, Newspaper, Brain,
+  Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
+  Smartphone, Swords, Theater,
 };
+
+type LengthOption = "short" | "normal" | "detailed";
+
+const lengthOptions: { value: LengthOption; label: string }[] = [
+  { value: "short", label: "קצר" },
+  { value: "normal", label: "רגיל" },
+  { value: "detailed", label: "מפורט" },
+];
+
+const tabOrder: ToneTab[] = ["professional", "creative", "personal", "social"];
 
 export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
   const [selectedTone, setSelectedTone] = useState<string | null>(null);
+  const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<ToneTab>("professional");
   const outputRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId }: { text: string; toneId: string }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId });
+    mutationFn: async ({ text, toneId, length }: { text: string; toneId: string; length: LengthOption }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -58,7 +78,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength });
   };
 
   const handleCopy = async () => {
@@ -72,10 +92,18 @@ export default function Home() {
     }
   };
 
+  const handleClear = () => {
+    setInputText("");
+    setOutputText("");
+    setSelectedTone(null);
+  };
+
+  const tonesForTab = (tab: ToneTab) => tones.filter((t) => t.tab === tab);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-md shadow-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
               <PenLine className="h-5 w-5 text-primary-foreground" />
@@ -91,10 +119,10 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-8">
+      <main className="mx-auto max-w-5xl px-4 py-8">
         <section className="mb-10">
           <p className="mb-5 text-center text-muted-foreground">
-            כתבו את הטקסט שלכם, בחרו טון - וקבלו אותו במילים אחרות
+            כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות
           </p>
 
           <Card className="overflow-visible shadow-md">
@@ -103,7 +131,7 @@ export default function Home() {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="הכניסו את הטקסט שלכם כאן..."
-                className="min-h-[180px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                className="min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0"
                 dir="rtl"
                 data-testid="input-text"
               />
@@ -116,7 +144,7 @@ export default function Home() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => { setInputText(""); setOutputText(""); setSelectedTone(null); }}
+                  onClick={handleClear}
                   data-testid="button-clear"
                 >
                   <Eraser className="h-4 w-4 ml-1.5" />
@@ -127,54 +155,90 @@ export default function Home() {
           </Card>
         </section>
 
+        <section className="mb-6">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            אורך התוצאה
+          </h2>
+          <div className="flex justify-center" data-testid="control-length">
+            <div className="inline-flex rounded-md border bg-card p-1 gap-1">
+              {lengthOptions.map((opt) => (
+                <Button
+                  key={opt.value}
+                  variant={selectedLength === opt.value ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setSelectedLength(opt.value)}
+                  data-testid={`button-length-${opt.value}`}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="mb-10">
           <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             בחרו טון
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {tones.map((tone) => {
-              const Icon = iconMap[tone.icon];
-              const isSelected = selectedTone === tone.id;
-              const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
-              const colors = categoryColors[tone.category];
 
-              return (
-                <Card
-                  key={tone.id}
-                  className={`cursor-pointer !rounded-2xl p-3 flex flex-col items-center gap-2 text-center hover-elevate ${
-                    isSelected
-                      ? "bg-primary text-primary-foreground border-primary shadow-lg ring-2 ring-primary/30"
-                      : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder}`
-                  } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
-                  onClick={() => handleToneClick(tone)}
-                  data-testid={`button-tone-${tone.id}`}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleToneClick(tone);
-                    }
-                  }}
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    Icon && (
-                      <Icon
-                        className={`h-5 w-5 ${
-                          isSelected ? "text-primary-foreground" : `${colors.text} ${colors.darkText}`
-                        }`}
-                      />
-                    )
-                  )}
-                  <span className={`text-xs font-semibold leading-tight ${
-                    isSelected ? "" : `${colors.text} ${colors.darkText}`
-                  }`}>{tone.hebrewLabel}</span>
-                </Card>
-              );
-            })}
-          </div>
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ToneTab)} dir="rtl">
+            <TabsList className="grid w-full grid-cols-4 mb-5" data-testid="tabs-categories">
+              {tabOrder.map((tab) => (
+                <TabsTrigger key={tab} value={tab} data-testid={`tab-${tab}`}>
+                  {tabLabels[tab]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            {tabOrder.map((tab) => (
+              <TabsContent key={tab} value={tab}>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {tonesForTab(tab).map((tone) => {
+                    const Icon = iconMap[tone.icon];
+                    const isSelected = selectedTone === tone.id;
+                    const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
+                    const colors = colorStyles[tone.colorCategory];
+
+                    return (
+                      <Card
+                        key={tone.id}
+                        className={`cursor-pointer !rounded-2xl p-3 flex flex-col items-center gap-2 text-center hover-elevate ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary shadow-lg ring-2 ring-primary/30"
+                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder}`
+                        } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
+                        onClick={() => handleToneClick(tone)}
+                        data-testid={`button-tone-${tone.id}`}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleToneClick(tone);
+                          }
+                        }}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        ) : (
+                          Icon && (
+                            <Icon
+                              className={`h-5 w-5 ${
+                                isSelected ? "text-primary-foreground" : `${colors.text} ${colors.darkText}`
+                              }`}
+                            />
+                          )
+                        )}
+                        <span className={`text-xs font-semibold leading-tight ${
+                          isSelected ? "" : `${colors.text} ${colors.darkText}`
+                        }`}>{tone.hebrewLabel}</span>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </TabsContent>
+            ))}
+          </Tabs>
         </section>
 
         {(outputText || rewriteMutation.isPending) && (
@@ -200,7 +264,7 @@ export default function Home() {
                           const tone = tones.find((t) => t.id === selectedTone);
                           if (!tone) return null;
                           const Icon = iconMap[tone.icon];
-                          const colors = categoryColors[tone.category];
+                          const colors = colorStyles[tone.colorCategory];
                           return (
                             <>
                               {Icon && <Icon className={`h-4 w-4 ${colors.text} ${colors.darkText}`} />}
@@ -213,7 +277,7 @@ export default function Home() {
                       </div>
                     )}
                     <Button
-                      variant="outline"
+                      variant="default"
                       size="sm"
                       onClick={handleCopy}
                       data-testid="button-copy"

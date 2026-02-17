@@ -1,10 +1,12 @@
-export type ToneCategory =
-  | "professional"
-  | "assertive"
-  | "funny"
-  | "empathetic"
-  | "casual"
-  | "motivational";
+export type ToneTab = "professional" | "creative" | "personal" | "social";
+
+export type ToneColorCategory =
+  | "blue"
+  | "red"
+  | "orange"
+  | "pink"
+  | "green"
+  | "purple";
 
 export interface Tone {
   id: string;
@@ -12,11 +14,19 @@ export interface Tone {
   hebrewLabel: string;
   icon: string;
   prompt: string;
-  category: ToneCategory;
+  tab: ToneTab;
+  colorCategory: ToneColorCategory;
 }
 
-export const categoryColors: Record<ToneCategory, { bg: string; border: string; text: string; darkBg: string; darkBorder: string; darkText: string }> = {
-  professional: {
+export const tabLabels: Record<ToneTab, string> = {
+  professional: "מקצועי",
+  creative: "יצירתי",
+  personal: "אישי",
+  social: "חברתי",
+};
+
+export const colorStyles: Record<ToneColorCategory, { bg: string; border: string; text: string; darkBg: string; darkBorder: string; darkText: string }> = {
+  blue: {
     bg: "bg-blue-50",
     border: "border-blue-200",
     text: "text-blue-700",
@@ -24,7 +34,7 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
     darkBorder: "dark:border-blue-800",
     darkText: "dark:text-blue-300",
   },
-  assertive: {
+  red: {
     bg: "bg-red-50",
     border: "border-red-200",
     text: "text-red-700",
@@ -32,7 +42,7 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
     darkBorder: "dark:border-red-800",
     darkText: "dark:text-red-300",
   },
-  funny: {
+  orange: {
     bg: "bg-orange-50",
     border: "border-orange-200",
     text: "text-orange-700",
@@ -40,7 +50,7 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
     darkBorder: "dark:border-orange-800",
     darkText: "dark:text-orange-300",
   },
-  empathetic: {
+  pink: {
     bg: "bg-pink-50",
     border: "border-pink-200",
     text: "text-pink-700",
@@ -48,7 +58,7 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
     darkBorder: "dark:border-pink-800",
     darkText: "dark:text-pink-300",
   },
-  casual: {
+  green: {
     bg: "bg-green-50",
     border: "border-green-200",
     text: "text-green-700",
@@ -56,7 +66,7 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
     darkBorder: "dark:border-green-800",
     darkText: "dark:text-green-300",
   },
-  motivational: {
+  purple: {
     bg: "bg-purple-50",
     border: "border-purple-200",
     text: "text-purple-700",
@@ -67,37 +77,15 @@ export const categoryColors: Record<ToneCategory, { bg: string; border: string; 
 };
 
 export const tones: Tone[] = [
-  {
-    id: "assertive",
-    label: "Assertive",
-    hebrewLabel: "אסרטיבי",
-    icon: "Shield",
-    prompt: "שכתב את הטקסט הבא בטון אסרטיבי, ברור ותקיף אך מכבד. הטקסט צריך לבטא ביטחון עצמי ועמדה ברורה.",
-    category: "assertive",
-  },
+  // === PROFESSIONAL TAB ===
   {
     id: "professional",
     label: "Professional",
     hebrewLabel: "מקצועי",
     icon: "Briefcase",
     prompt: "שכתב את הטקסט הבא בטון מקצועי ועסקי. השתמש בשפה פורמלית, מדויקת ומכובדת המתאימה לסביבה עסקית.",
-    category: "professional",
-  },
-  {
-    id: "empathetic",
-    label: "Empathetic",
-    hebrewLabel: "אמפתי / רגיש",
-    icon: "Heart",
-    prompt: "שכתב את הטקסט הבא בטון אמפתי ורגיש. הבע הבנה, חמלה ורגישות לרגשות הצד השני.",
-    category: "empathetic",
-  },
-  {
-    id: "funny",
-    label: "Funny",
-    hebrewLabel: "מצחיק",
-    icon: "Laugh",
-    prompt: "שכתב את הטקסט הבא בטון מצחיק והומוריסטי. הוסף הומור, משחקי מילים ונימה קלילה תוך שמירה על המסר.",
-    category: "funny",
+    tab: "professional",
+    colorCategory: "blue",
   },
   {
     id: "formal",
@@ -105,71 +93,17 @@ export const tones: Tone[] = [
     hebrewLabel: "רציני / פורמלי",
     icon: "GraduationCap",
     prompt: "שכתב את הטקסט הבא בטון רציני ופורמלי. השתמש בשפה מכובדת, מדויקת וחגיגית.",
-    category: "professional",
-  },
-  {
-    id: "firm",
-    label: "Firm & Strict",
-    hebrewLabel: "תקיף / סמכותי",
-    icon: "Gavel",
-    prompt: "שכתב את הטקסט הבא בטון תקיף וסמכותי. הטקסט צריך לשדר כוח, החלטיות ואי-סובלנות כלפי התנהגות לא ראויה.",
-    category: "assertive",
-  },
-  {
-    id: "apologetic",
-    label: "Apologetic",
-    hebrewLabel: "מתנצל",
-    icon: "HandHeart",
-    prompt: "שכתב את הטקסט הבא בטון מתנצל. הבע חרטה, אחריות ורצון לתקן את המצב.",
-    category: "empathetic",
-  },
-  {
-    id: "sarcastic",
-    label: "Sarcastic / Witty",
-    hebrewLabel: "ציני / שנון",
-    icon: "Sparkles",
-    prompt: "שכתב את הטקסט הבא בטון ציני ושנון. השתמש באירוניה, סרקזם חכם ומילים חדות.",
-    category: "funny",
-  },
-  {
-    id: "succinct",
-    label: "Short & Succinct",
-    hebrewLabel: "קצר ולעניין",
-    icon: "Minimize2",
-    prompt: "שכתב את הטקסט הבא בצורה קצרה ותמציתית. לך ישר לעניין, ללא מילים מיותרות.",
-    category: "casual",
-  },
-  {
-    id: "flattering",
-    label: "Flattering",
-    hebrewLabel: "מחמיא",
-    icon: "Crown",
-    prompt: "שכתב את הטקסט הבא בטון מחמיא ומתחנף. הוסף מחמאות, הערכה מוגזמת והאדרה.",
-    category: "empathetic",
-  },
-  {
-    id: "romantic",
-    label: "Romantic / Poetic",
-    hebrewLabel: "פיוטי / רומנטי",
-    icon: "Feather",
-    prompt: "שכתב את הטקסט הבא בטון פיוטי ורומנטי. השתמש בדימויים, מטאפורות ושפה ציורית.",
-    category: "empathetic",
-  },
-  {
-    id: "casual",
-    label: "Casual / Slang",
-    hebrewLabel: "קליל / סלנג",
-    icon: "Coffee",
-    prompt: "שכתב את הטקסט הבא בטון קליל ולא פורמלי. השתמש בסלנג ישראלי, שפה יומיומית ונימה חברית.",
-    category: "casual",
+    tab: "professional",
+    colorCategory: "blue",
   },
   {
     id: "academic",
     label: "Academic",
-    hebrewLabel: "אקדמי / שפה גבוהה",
+    hebrewLabel: "אקדמי",
     icon: "BookOpen",
     prompt: "שכתב את הטקסט הבא בשפה אקדמית גבוהה. השתמש במונחים מקצועיים, משפטים מורכבים וסגנון מדעי.",
-    category: "professional",
+    tab: "professional",
+    colorCategory: "blue",
   },
   {
     id: "diplomatic",
@@ -177,47 +111,192 @@ export const tones: Tone[] = [
     hebrewLabel: "דיפלומטי",
     icon: "Scale",
     prompt: "שכתב את הטקסט הבא בטון דיפלומטי ופוליטי. היה מאוזן, זהיר ומכבד את כל הצדדים.",
-    category: "professional",
-  },
-  {
-    id: "persuasive",
-    label: "Persuasive",
-    hebrewLabel: "משכנע / מכירתי",
-    icon: "Target",
-    prompt: "שכתב את הטקסט הבא בטון משכנע ומכירתי. השתמש בטכניקות שכנוע, הדגש יתרונות וצור תחושת דחיפות.",
-    category: "motivational",
-  },
-  {
-    id: "passive-aggressive",
-    label: "Passive-Aggressive",
-    hebrewLabel: "פסיבי-אגרסיבי",
-    icon: "Smile",
-    prompt: "שכתב את הטקסט הבא בטון פסיבי-אגרסיבי. הסתר ביקורת מאחורי מילים נחמדות לכאורה, עם עוקץ סמוי.",
-    category: "funny",
-  },
-  {
-    id: "simplistic",
-    label: "Simplistic",
-    hebrewLabel: "שפה פשוטה מאוד",
-    icon: "Baby",
-    prompt: "שכתב את הטקסט הבא בשפה פשוטה מאוד. השתמש במילים קצרות, משפטים פשוטים ושפה שכולם יכולים להבין.",
-    category: "casual",
+    tab: "professional",
+    colorCategory: "blue",
   },
   {
     id: "elegant",
     label: "Elegant",
-    hebrewLabel: "אלגנטי ומכובד",
+    hebrewLabel: "אלגנטי",
     icon: "Gem",
     prompt: "שכתב את הטקסט הבא בטון אלגנטי ומכובד. השתמש בשפה מעודנת, מלוטשת ומכובדת.",
-    category: "professional",
+    tab: "professional",
+    colorCategory: "blue",
   },
   {
-    id: "vent-cleanup",
-    label: "Vent Cleanup",
-    hebrewLabel: "ניקוי כעסים",
-    icon: "Wind",
-    prompt: "קח את הטקסט הזועם הזה והפוך אותו לטקסט ענייני, מכובד ובונה. הסר את הכעס אבל שמור על המסר המרכזי.",
-    category: "casual",
+    id: "legal",
+    label: "Legal",
+    hebrewLabel: "משפטי",
+    icon: "Gavel",
+    prompt: "שכתב את הטקסט הבא בשפה משפטית מקצועית. השתמש במונחים משפטיים, ניסוח זהיר ומדויק, וסגנון רשמי המתאים למסמכים משפטיים.",
+    tab: "professional",
+    colorCategory: "blue",
+  },
+  {
+    id: "scientific",
+    label: "Scientific",
+    hebrewLabel: "מדעי",
+    icon: "FlaskConical",
+    prompt: "שכתב את הטקסט הבא בשפה מדעית מדויקת. השתמש בטרמינולוגיה מדעית, ניסוח אובייקטיבי, והצגת עובדות בצורה שיטתית.",
+    tab: "professional",
+    colorCategory: "blue",
+  },
+  {
+    id: "corporate",
+    label: "Corporate",
+    hebrewLabel: "תאגידי",
+    icon: "Building2",
+    prompt: "שכתב את הטקסט הבא בשפה תאגידית-ארגונית. השתמש בז'רגון עסקי, ביטויים ניהוליים, וטון שמתאים לתקשורת פנים-ארגונית מקצועית.",
+    tab: "professional",
+    colorCategory: "blue",
+  },
+  {
+    id: "customer-support",
+    label: "Customer Support",
+    hebrewLabel: "שירות לקוחות",
+    icon: "Headphones",
+    prompt: "שכתב את הטקסט הבא בסגנון שירות לקוחות מקצועי. היה אדיב, סבלני, ממוקד פתרון, והצע עזרה בצורה חמה ומכבדת.",
+    tab: "professional",
+    colorCategory: "green",
+  },
+  {
+    id: "interview-prep",
+    label: "Interview Prep",
+    hebrewLabel: "הכנה לראיון",
+    icon: "UserCheck",
+    prompt: "שכתב את הטקסט הבא כתשובה מקצועית לראיון עבודה. נסח בצורה ברורה, ביטחונית ומשכנעת, תוך הדגשת יכולות וניסיון.",
+    tab: "professional",
+    colorCategory: "purple",
+  },
+
+  // === CREATIVE TAB ===
+  {
+    id: "funny",
+    label: "Funny",
+    hebrewLabel: "מצחיק",
+    icon: "Laugh",
+    prompt: "שכתב את הטקסט הבא בטון מצחיק והומוריסטי. הוסף הומור, משחקי מילים ונימה קלילה תוך שמירה על המסר.",
+    tab: "creative",
+    colorCategory: "orange",
+  },
+  {
+    id: "sarcastic",
+    label: "Sarcastic / Witty",
+    hebrewLabel: "ציני / שנון",
+    icon: "Sparkles",
+    prompt: "שכתב את הטקסט הבא בטון ציני ושנון. השתמש באירוניה, סרקזם חכם ומילים חדות.",
+    tab: "creative",
+    colorCategory: "orange",
+  },
+  {
+    id: "romantic",
+    label: "Romantic / Poetic",
+    hebrewLabel: "פיוטי / רומנטי",
+    icon: "Feather",
+    prompt: "שכתב את הטקסט הבא בטון פיוטי ורומנטי. השתמש בדימויים, מטאפורות ושפה ציורית.",
+    tab: "creative",
+    colorCategory: "pink",
+  },
+  {
+    id: "storyteller",
+    label: "Storyteller",
+    hebrewLabel: "מספר סיפורים",
+    icon: "BookText",
+    prompt: "שכתב את הטקסט הבא בסגנון סיפורי מרתק. הפוך אותו לנרטיב עם פתיחה, אמצע וסוף, תוך שימוש בתיאורים חיים ודמויות.",
+    tab: "creative",
+    colorCategory: "purple",
+  },
+  {
+    id: "dramatic",
+    label: "Dramatic",
+    hebrewLabel: "דרמטי",
+    icon: "Theater",
+    prompt: "שכתב את הטקסט הבא בטון דרמטי ותיאטרלי. הגזם בתיאורים, הוסף מתח ורגש, וכתוב כאילו זה מונולוג על הבמה.",
+    tab: "creative",
+    colorCategory: "red",
+  },
+  {
+    id: "biblical",
+    label: "Biblical Hebrew",
+    hebrewLabel: "עברית מקראית",
+    icon: "ScrollText",
+    prompt: "שכתב את הטקסט הבא בעברית מקראית עתיקה. השתמש בלשון התנ\"ך, ניסוחים ארכאיים, ומבנה משפטים תנ\"כי.",
+    tab: "creative",
+    colorCategory: "purple",
+  },
+  {
+    id: "rhyming",
+    label: "Rhyming",
+    hebrewLabel: "מחורז",
+    icon: "Music",
+    prompt: "שכתב את הטקסט הבא בצורה מחורזת. צור חרוזים בעברית, קצב שירי, ומבנה של שיר או פזמון תוך שמירה על המסר.",
+    tab: "creative",
+    colorCategory: "pink",
+  },
+  {
+    id: "minimalist",
+    label: "Minimalist",
+    hebrewLabel: "מינימליסטי",
+    icon: "Minus",
+    prompt: "שכתב את הטקסט הבא בסגנון מינימליסטי קיצוני. כל מילה חייבת להיות הכרחית. צור אפקט מקסימלי עם מינימום מילים.",
+    tab: "creative",
+    colorCategory: "green",
+  },
+  {
+    id: "news-reporter",
+    label: "News Reporter",
+    hebrewLabel: "כתב חדשות",
+    icon: "Newspaper",
+    prompt: "שכתב את הטקסט הבא בסגנון דיווח חדשותי. כתוב בגוף שלישי, בצורה עובדתית ואובייקטיבית, עם כותרת וליד כמו בכתבה.",
+    tab: "creative",
+    colorCategory: "blue",
+  },
+  {
+    id: "philosophical",
+    label: "Philosophical",
+    hebrewLabel: "פילוסופי",
+    icon: "Brain",
+    prompt: "שכתב את הטקסט הבא בטון פילוסופי עמוק. הוסף שאלות קיומיות, הרהורים, ונקודת מבט רחבה על המשמעות העמוקה.",
+    tab: "creative",
+    colorCategory: "purple",
+  },
+
+  // === PERSONAL TAB ===
+  {
+    id: "empathetic",
+    label: "Empathetic",
+    hebrewLabel: "אמפתי / רגיש",
+    icon: "Heart",
+    prompt: "שכתב את הטקסט הבא בטון אמפתי ורגיש. הבע הבנה, חמלה ורגישות לרגשות הצד השני.",
+    tab: "personal",
+    colorCategory: "pink",
+  },
+  {
+    id: "apologetic",
+    label: "Apologetic",
+    hebrewLabel: "מתנצל",
+    icon: "HandHeart",
+    prompt: "שכתב את הטקסט הבא בטון מתנצל. הבע חרטה, אחריות ורצון לתקן את המצב.",
+    tab: "personal",
+    colorCategory: "pink",
+  },
+  {
+    id: "assertive",
+    label: "Assertive",
+    hebrewLabel: "אסרטיבי",
+    icon: "Shield",
+    prompt: "שכתב את הטקסט הבא בטון אסרטיבי, ברור ותקיף אך מכבד. הטקסט צריך לבטא ביטחון עצמי ועמדה ברורה.",
+    tab: "personal",
+    colorCategory: "red",
+  },
+  {
+    id: "firm",
+    label: "Firm & Strict",
+    hebrewLabel: "תקיף / סמכותי",
+    icon: "ShieldAlert",
+    prompt: "שכתב את הטקסט הבא בטון תקיף וסמכותי. הטקסט צריך לשדר כוח, החלטיות ואי-סובלנות כלפי התנהגות לא ראויה.",
+    tab: "personal",
+    colorCategory: "red",
   },
   {
     id: "motivational",
@@ -225,6 +304,144 @@ export const tones: Tone[] = [
     hebrewLabel: "מעודד ומדרבן",
     icon: "Rocket",
     prompt: "שכתב את הטקסט הבא בטון מעודד ומדרבן. הוסף אנרגיה חיובית, השראה ותחושת 'אפשר הכל'.",
-    category: "motivational",
+    tab: "personal",
+    colorCategory: "purple",
+  },
+  {
+    id: "vent-cleanup",
+    label: "Vent Cleanup",
+    hebrewLabel: "ניקוי כעסים",
+    icon: "Wind",
+    prompt: "קח את הטקסט הזועם הזה והפוך אותו לטקסט ענייני, מכובד ובונה. הסר את הכעס אבל שמור על המסר המרכזי.",
+    tab: "personal",
+    colorCategory: "green",
+  },
+  {
+    id: "coaching",
+    label: "Coaching",
+    hebrewLabel: "אימון אישי",
+    icon: "Compass",
+    prompt: "שכתב את הטקסט הבא בסגנון מאמן אישי. שאל שאלות מכוונות, עודד חשיבה עצמאית, והצע כיווני פעולה מעצימים.",
+    tab: "personal",
+    colorCategory: "purple",
+  },
+  {
+    id: "spiritual",
+    label: "Spiritual",
+    hebrewLabel: "רוחני",
+    icon: "Sunrise",
+    prompt: "שכתב את הטקסט הבא בטון רוחני ומעורר השראה. הוסף עומק רגשי, חוכמה פנימית, ותחושת שלווה ומשמעות.",
+    tab: "personal",
+    colorCategory: "purple",
+  },
+  {
+    id: "skeptical",
+    label: "Skeptical",
+    hebrewLabel: "ספקני",
+    icon: "SearchCheck",
+    prompt: "שכתב את הטקסט הבא בטון ספקני וביקורתי. הטל ספק, שאל שאלות קשות, ודרוש הוכחות - אבל בצורה מכבדת.",
+    tab: "personal",
+    colorCategory: "orange",
+  },
+  {
+    id: "simplistic",
+    label: "Simplistic",
+    hebrewLabel: "שפה פשוטה",
+    icon: "Baby",
+    prompt: "שכתב את הטקסט הבא בשפה פשוטה מאוד. השתמש במילים קצרות, משפטים פשוטים ושפה שכולם יכולים להבין.",
+    tab: "personal",
+    colorCategory: "green",
+  },
+
+  // === SOCIAL TAB ===
+  {
+    id: "casual",
+    label: "Casual / Slang",
+    hebrewLabel: "קליל / סלנג",
+    icon: "Coffee",
+    prompt: "שכתב את הטקסט הבא בטון קליל ולא פורמלי. השתמש בסלנג ישראלי, שפה יומיומית ונימה חברית.",
+    tab: "social",
+    colorCategory: "green",
+  },
+  {
+    id: "persuasive",
+    label: "Persuasive",
+    hebrewLabel: "משכנע / מכירתי",
+    icon: "Target",
+    prompt: "שכתב את הטקסט הבא בטון משכנע ומכירתי. השתמש בטכניקות שכנוע, הדגש יתרונות וצור תחושת דחיפות.",
+    tab: "social",
+    colorCategory: "orange",
+  },
+  {
+    id: "flattering",
+    label: "Flattering",
+    hebrewLabel: "מחמיא",
+    icon: "Crown",
+    prompt: "שכתב את הטקסט הבא בטון מחמיא ומתחנף. הוסף מחמאות, הערכה מוגזמת והאדרה.",
+    tab: "social",
+    colorCategory: "pink",
+  },
+  {
+    id: "passive-aggressive",
+    label: "Passive-Aggressive",
+    hebrewLabel: "פסיבי-אגרסיבי",
+    icon: "Smile",
+    prompt: "שכתב את הטקסט הבא בטון פסיבי-אגרסיבי. הסתר ביקורת מאחורי מילים נחמדות לכאורה, עם עוקץ סמוי.",
+    tab: "social",
+    colorCategory: "orange",
+  },
+  {
+    id: "succinct",
+    label: "Short & Succinct",
+    hebrewLabel: "קצר ולעניין",
+    icon: "Minimize2",
+    prompt: "שכתב את הטקסט הבא בצורה קצרה ותמציתית. לך ישר לעניין, ללא מילים מיותרות.",
+    tab: "social",
+    colorCategory: "green",
+  },
+  {
+    id: "sales-marketing",
+    label: "Sales / Marketing",
+    hebrewLabel: "שיווקי / מכירות",
+    icon: "Megaphone",
+    prompt: "שכתב את הטקסט הבא בסגנון שיווקי ומכירתי מקצועי. השתמש בכותרות מושכות, קריאות לפעולה, והדגשת ערך ייחודי.",
+    tab: "social",
+    colorCategory: "orange",
+  },
+  {
+    id: "gen-z",
+    label: "Gen Z Slang",
+    hebrewLabel: "דור Z / סלנג",
+    icon: "Zap",
+    prompt: "שכתב את הטקסט הבא בסלנג של דור Z. השתמש בביטויים עכשוויים, קיצורים, ושפה צעירה ואינטרנטית בעברית.",
+    tab: "social",
+    colorCategory: "green",
+  },
+  {
+    id: "kids-friendly",
+    label: "Kids-friendly",
+    hebrewLabel: "ידידותי לילדים",
+    icon: "Star",
+    prompt: "שכתב את הטקסט הבא בשפה מתאימה לילדים. השתמש במילים פשוטות, משפטים קצרים, ונימה חמה ומעודדת שילדים יבינו.",
+    tab: "social",
+    colorCategory: "pink",
+  },
+  {
+    id: "influencer",
+    label: "Influencer",
+    hebrewLabel: "אינפלואנסר",
+    icon: "Smartphone",
+    prompt: "שכתב את הטקסט הבא בסגנון אינפלואנסר ברשתות חברתיות. כתוב בצורה אישית, מרגשת, עם קריאה למעורבות ושיתוף.",
+    tab: "social",
+    colorCategory: "pink",
+  },
+  {
+    id: "debating",
+    label: "Debating",
+    hebrewLabel: "ויכוח / דיבייט",
+    icon: "Swords",
+    prompt: "שכתב את הטקסט הבא בסגנון דיבייט משכנע. בנה טיעונים חזקים, השתמש בראיות, הפרך טענות נגד, והצג עמדה ברורה.",
+    tab: "social",
+    colorCategory: "red",
   },
 ];
