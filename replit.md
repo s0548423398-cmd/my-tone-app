@@ -6,7 +6,7 @@ A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewri
 ## Tech Stack
 - **Frontend**: React + TypeScript + Tailwind CSS + shadcn/ui
 - **Backend**: Express.js (Node.js)
-- **AI**: Anthropic Claude (claude-3-5-sonnet-20240620)
+- **AI**: Anthropic Claude (claude-sonnet-4-20250514)
 - **Fonts**: Assistant, Heebo (Google Fonts)
 
 ## Project Architecture
@@ -40,4 +40,5 @@ server/
 - App serves on port 5000
 
 ## Recent Changes
+- 2026-02-17: Updated model to claude-sonnet-4-20250514, added pastel category colors to tone buttons
 - 2026-02-17: Initial build - Full app with 20 tones, RTL support, dark mode

@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { tones, type Tone } from "@/lib/tones";
+import { tones, categoryColors, type Tone } from "@/lib/tones";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -136,14 +136,15 @@ export default function Home() {
               const Icon = iconMap[tone.icon];
               const isSelected = selectedTone === tone.id;
               const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
+              const colors = categoryColors[tone.category];
 
               return (
                 <Card
                   key={tone.id}
-                  className={`cursor-pointer p-3 flex flex-col items-center gap-2 text-center shadow-sm hover-elevate ${
+                  className={`cursor-pointer !rounded-2xl p-3 flex flex-col items-center gap-2 text-center hover-elevate ${
                     isSelected
-                      ? "bg-primary text-primary-foreground border-primary-border shadow-md"
-                      : ""
+                      ? "bg-primary text-primary-foreground border-primary shadow-lg ring-2 ring-primary/30"
+                      : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder}`
                   } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
                   onClick={() => handleToneClick(tone)}
                   data-testid={`button-tone-${tone.id}`}
@@ -162,12 +163,14 @@ export default function Home() {
                     Icon && (
                       <Icon
                         className={`h-5 w-5 ${
-                          isSelected ? "text-primary-foreground" : "text-primary"
+                          isSelected ? "text-primary-foreground" : `${colors.text} ${colors.darkText}`
                         }`}
                       />
                     )
                   )}
-                  <span className="text-xs font-semibold leading-tight">{tone.hebrewLabel}</span>
+                  <span className={`text-xs font-semibold leading-tight ${
+                    isSelected ? "" : `${colors.text} ${colors.darkText}`
+                  }`}>{tone.hebrewLabel}</span>
                 </Card>
               );
             })}
@@ -179,7 +182,7 @@ export default function Home() {
             <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
               התוצאה החדשה שלך:
             </h2>
-            <Card className="overflow-visible shadow-md bg-accent/30 dark:bg-accent/20">
+            <Card className="overflow-visible shadow-md bg-white dark:bg-card">
               {rewriteMutation.isPending ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
                   <div className="relative">
@@ -197,10 +200,11 @@ export default function Home() {
                           const tone = tones.find((t) => t.id === selectedTone);
                           if (!tone) return null;
                           const Icon = iconMap[tone.icon];
+                          const colors = categoryColors[tone.category];
                           return (
                             <>
-                              {Icon && <Icon className="h-4 w-4 text-primary" />}
-                              <span className="text-xs font-bold text-primary">
+                              {Icon && <Icon className={`h-4 w-4 ${colors.text} ${colors.darkText}`} />}
+                              <span className={`text-xs font-bold ${colors.text} ${colors.darkText}`}>
                                 {tone.hebrewLabel}
                               </span>
                             </>

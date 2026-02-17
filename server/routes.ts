@@ -58,8 +58,9 @@ export async function registerRoutes(
 
       const tonePrompt = tonePrompts[toneId];
 
+      // Using claude-sonnet-4-20250514 (latest model per Anthropic integration)
       const message = await anthropic.messages.create({
-        model: "claude-3-5-sonnet-20240620",
+        model: "claude-sonnet-4-20250514",
         max_tokens: 2048,
         system: systemPrompt,
         messages: [
@@ -83,6 +84,12 @@ export async function registerRoutes(
       }
       if (error?.status === 400 && error?.message?.includes("credit balance")) {
         return res.status(402).json({ message: "אין מספיק קרדיטים בחשבון Anthropic. יש לרכוש קרדיטים נוספים." });
+      }
+      if (error?.status === 404) {
+        return res.status(500).json({ message: "מודל ה-AI אינו זמין כעת. אנא נסו שוב מאוחר יותר." });
+      }
+      if (error?.status === 529 || error?.status === 503) {
+        return res.status(503).json({ message: "שירות ה-AI עמוס כרגע. נסו שוב בעוד כמה שניות." });
       }
       return res.status(500).json({ message: "אירעה שגיאה בעיבוד הטקסט. נסו שוב." });
     }
