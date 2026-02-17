@@ -100,7 +100,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral" } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -125,16 +125,23 @@ export async function registerRoutes(
       let systemPrompt: string;
       let userContent: string;
 
+      const intentInstruction = intent && typeof intent === "string" && intent.trim().length > 0
+        ? `\n- חשוב מאוד: כוונת המשתמש לתגובה: "${intent.trim()}". עקוב אחרי כוונה זו בדיוק ושלב אותה בתשובה בצורה טבעית.`
+        : "";
+
       if (isReplyMode) {
-        systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לכתוב תשובות להודעות שהמשתמש קיבל.
+        systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לעזור למשתמש להגיב להודעה שקיבל.
 כללים:
 - כתוב אך ורק בעברית
 - אל תשכתב את ההודעה שהתקבלה - במקום זאת, כתוב תשובה ישירה אליה
-- התשובה צריכה להיות בטון שנבחר - למשל, אם נבחר "מצחיק", כתוב תשובה מצחיקה להודעה
+- צור תשובה טבעית ואנושית שנשמעת כמו בן אדם אמיתי, לא כמו רובוט
+- התשובה צריכה להיות בטון שנבחר
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}`;
 
-        userContent = `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
+        userContent = intent && intent.trim().length > 0
+          ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
+          : `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
       } else {
         systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשכתב טקסטים בטונים שונים.
 כללים:

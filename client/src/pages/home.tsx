@@ -120,6 +120,7 @@ export default function Home() {
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaOption>("general");
   const [selectedGender, setSelectedGender] = useState<GenderOption>("neutral");
+  const [replyIntent, setReplyIntent] = useState("");
   const [appMode, setAppMode] = useState<AppMode>("rewrite");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
@@ -225,8 +226,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -313,7 +314,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined });
   };
 
   const handleEnhance = () => {
@@ -457,6 +458,22 @@ export default function Home() {
                 data-testid="input-text"
               />
             </div>
+            {appMode === "reply" && (
+              <div className="px-5 pb-2">
+                <label className="block text-sm font-semibold text-muted-foreground mb-2" dir="rtl" data-testid="text-intent-label">
+                  כוונת התגובה (איך תרצו להגיב?)
+                </label>
+                <input
+                  type="text"
+                  value={replyIntent}
+                  onChange={(e) => setReplyIntent(e.target.value)}
+                  placeholder="לדוגמה: 'תגיד לא בנימוס', 'תגיד כן אבל רק אחרי 8 בערב', 'תהיה קר ומקצועי'..."
+                  className="w-full rounded-lg border border-purple-200 dark:border-purple-700/50 bg-purple-50/50 dark:bg-purple-900/20 px-4 py-2.5 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-purple-400 dark:focus:ring-purple-500"
+                  dir="rtl"
+                  data-testid="input-reply-intent"
+                />
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2 flex-wrap border-t px-5 py-3">
               <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
