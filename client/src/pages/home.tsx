@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { tones, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
+import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -68,47 +69,6 @@ function saveHistory(entries: HistoryEntry[]) {
   localStorage.setItem("rewrite-history", JSON.stringify(entries.slice(0, 5)));
 }
 
-function PillControl<T extends string>({
-  options,
-  value,
-  onChange,
-  allowDeselect = false,
-}: {
-  options: { value: T; label: string; icon?: LucideIcon }[];
-  value: T | null;
-  onChange: (v: T | null) => void;
-  allowDeselect?: boolean;
-}) {
-  return (
-    <div className="inline-flex rounded-full bg-slate-100 dark:bg-slate-800/60 p-1 gap-0.5">
-      {options.map((opt) => {
-        const active = value === opt.value;
-        const Icon = opt.icon;
-        return (
-          <button
-            key={opt.value}
-            onClick={() => {
-              if (allowDeselect && active) {
-                onChange(null);
-              } else {
-                onChange(opt.value);
-              }
-            }}
-            className={`flex items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium rounded-full transition-all duration-200 ${
-              active
-                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
-            }`}
-          >
-            {Icon && <Icon className="h-3.5 w-3.5" />}
-            {opt.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
@@ -121,7 +81,6 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   const [showResult, setShowResult] = useState(false);
-  const [resultHovered, setResultHovered] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -253,64 +212,87 @@ export default function Home() {
   const isAnyLoading = rewriteMutation.isPending || enhanceMutation.isPending;
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] dark:bg-[#0f1117]">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
       <TemplateSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onSelectTemplate={handleTemplateSelect}
       />
 
-      <header className="sticky top-0 z-50 bg-white/80 dark:bg-[#0f1117]/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-800/60">
-        <div className="mx-auto flex max-w-3xl items-center justify-center gap-4 px-6 py-3 relative">
-          <div className="absolute right-6 flex items-center gap-1">
+      <header className="sticky top-0 z-50 bg-[#1e293b] shadow-lg">
+        <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3.5 relative">
+          <div className="absolute right-5 flex items-center gap-1">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+              className="p-2 rounded-md text-white hover:bg-white/10 transition-colors"
               data-testid="button-hamburger"
             >
               <Menu className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 dark:bg-white">
-              <PenLine className="h-4 w-4 text-white dark:text-slate-900" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/15">
+              <PenLine className="h-5 w-5 text-white" />
             </div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white tracking-tight" data-testid="text-app-title">
-              במילים אחרות
-            </h1>
+            <div>
+              <h1 className="text-lg font-bold leading-tight text-white" data-testid="text-app-title">
+                במילים אחרות
+              </h1>
+              <p className="text-xs leading-tight text-slate-300">In Other Words</p>
+            </div>
           </div>
-          <div className="absolute left-6">
+          <div className="absolute left-5 [&_button]:text-white [&_button]:hover:bg-white/10">
             <ThemeToggle />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 sm:px-6 py-8 sm:py-12">
-        <div className="flex justify-center mb-8" data-testid="control-mode">
-          <PillControl
-            options={[
-              { value: "rewrite" as AppMode, label: "שכתוב טקסט שלי", icon: PenTool },
-              { value: "reply" as AppMode, label: "מענה להודעה", icon: MessageSquareReply },
-            ]}
-            value={appMode}
-            onChange={(v) => v && setAppMode(v)}
-          />
-        </div>
-
-        <p className="mb-6 text-center text-sm text-slate-500 dark:text-slate-400">
-          {appMode === "reply"
-            ? "הדביקו את ההודעה שקיבלתם, בחרו טון - וקבלו תשובה מושלמת"
-            : "כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות"}
-        </p>
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <section className="mb-6">
+          <div className="flex justify-center mb-5" data-testid="control-mode">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+              <button
+                onClick={() => setAppMode("rewrite")}
+                className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
+                  appMode === "rewrite"
+                    ? "bg-indigo-600 text-white shadow-md"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+                data-testid="button-mode-rewrite"
+              >
+                <PenTool className="h-4 w-4" />
+                שכתוב טקסט שלי
+              </button>
+              <button
+                onClick={() => setAppMode("reply")}
+                className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
+                  appMode === "reply"
+                    ? "bg-purple-600 text-white shadow-md"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+                data-testid="button-mode-reply"
+              >
+                <MessageSquareReply className="h-4 w-4" />
+                מענה להודעה
+              </button>
+            </div>
+          </div>
+        </section>
 
         <section className="mb-10">
-          <div className={`rounded-xl bg-white dark:bg-slate-900/60 border transition-all duration-200 ${
+          <p className="mb-5 text-center text-muted-foreground">
+            {appMode === "reply"
+              ? "הדביקו את ההודעה שקיבלתם, בחרו טון - וקבלו תשובה מושלמת"
+              : "כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות"}
+          </p>
+
+          <Card className={`overflow-visible shadow-md transition-all duration-300 ${
             appMode === "reply"
-              ? "border-purple-300/60 dark:border-purple-500/30 shadow-[0_0_0_3px_rgba(168,85,247,0.08)]"
-              : "border-slate-200 dark:border-slate-800 focus-within:border-indigo-400 dark:focus-within:border-indigo-500/50 focus-within:shadow-[0_0_0_3px_rgba(99,102,241,0.08)]"
+              ? "ring-2 ring-purple-400/50 dark:ring-purple-500/40"
+              : ""
           }`}>
-            <div className="px-5 pt-4 pb-1">
-              <label className="block text-xs font-medium text-slate-400 dark:text-slate-500 mb-2 tracking-wide" dir="rtl" data-testid="text-input-label">
+            <div className="p-5">
+              <label className="block text-sm font-semibold text-muted-foreground mb-2" dir="rtl" data-testid="text-input-label">
                 {appMode === "reply"
                   ? "מה שלחו לך? (הדבק כאן את ההודעה)"
                   : "הטקסט שלכם"}
@@ -322,25 +304,24 @@ export default function Home() {
                 placeholder={appMode === "reply"
                   ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
                   : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
-                className="min-h-[140px] resize-y border-0 bg-transparent text-[15px] leading-relaxed placeholder:text-slate-300 dark:placeholder:text-slate-600 focus-visible:ring-0 font-light"
+                className={`min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0`}
                 dir="rtl"
                 data-testid="input-text"
               />
             </div>
-            <div className="flex items-center justify-between gap-2 flex-wrap px-5 py-3 border-t border-slate-100 dark:border-slate-800/60">
-              <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums" data-testid="text-char-count">
+            <div className="flex items-center justify-between gap-2 flex-wrap border-t px-5 py-3">
+              <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleClear}
-                    className="text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
                     data-testid="button-clear"
                   >
-                    <Eraser className="h-3.5 w-3.5 ml-1" />
+                    <Eraser className="h-4 w-4 ml-1.5" />
                     נקה
                   </Button>
                 </div>
@@ -348,55 +329,77 @@ export default function Home() {
                   <button
                     onClick={handleEnhance}
                     disabled={enhanceMutation.isPending}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full text-white bg-gradient-to-l from-violet-600 to-purple-500 hover:from-violet-700 hover:to-purple-600 shadow-sm transition-all disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg text-white bg-gradient-to-l from-purple-600 to-violet-500 hover:from-purple-700 hover:to-violet-600 shadow-md transition-all disabled:opacity-60 animate-magic-pulse"
                     data-testid="button-enhance"
                   >
                     {enhanceMutation.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Sparkles className="h-4 w-4" />
                     )}
-                    שדרג טקסט
+                    שדרג לי את הטקסט
                   </button>
                 </div>
               </div>
             </div>
+          </Card>
+        </section>
+
+        <section className="mb-6">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            קהל יעד
+          </h2>
+          <div className="flex justify-center" data-testid="control-audience">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+              {audienceOptions.map((opt) => {
+                const AudIcon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => setSelectedAudience(selectedAudience === opt.value ? null : opt.value)}
+                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                      selectedAudience === opt.value
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                    data-testid={`button-audience-${opt.value}`}
+                  >
+                    <AudIcon className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{opt.label}</span>
+                    <span className="sm:hidden">{opt.label.split("/")[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
 
-        <section className="mb-10 space-y-5">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-8">
-            <div className="flex flex-col items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                קהל יעד
-              </span>
-              <div data-testid="control-audience">
-                <PillControl
-                  options={audienceOptions.map(o => ({ value: o.value, label: o.label, icon: o.icon }))}
-                  value={selectedAudience}
-                  onChange={(v) => setSelectedAudience(v)}
-                  allowDeselect
-                />
-              </div>
-            </div>
-            <div className="hidden sm:block w-px h-8 bg-slate-200 dark:bg-slate-700" />
-            <div className="flex flex-col items-center gap-1.5">
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                אורך
-              </span>
-              <div data-testid="control-length">
-                <PillControl
-                  options={lengthOptions}
-                  value={selectedLength}
-                  onChange={(v) => v && setSelectedLength(v)}
-                />
-              </div>
+        <section className="mb-8">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            אורך התוצאה
+          </h2>
+          <div className="flex justify-center" data-testid="control-length">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+              {lengthOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setSelectedLength(opt.value)}
+                  className={`px-6 py-2 text-sm font-semibold rounded-lg transition-all ${
+                    selectedLength === opt.value
+                      ? "bg-blue-600 text-white shadow-md"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
+                  data-testid={`button-length-${opt.value}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
         </section>
 
         <section className="mb-10">
-          <h2 className="mb-5 text-center text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+          <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             {appMode === "reply" ? "בחרו טון לתשובה" : "בחרו טון"}
           </h2>
 
@@ -411,42 +414,48 @@ export default function Home() {
 
             {tabOrder.map((tab) => (
               <TabsContent key={tab} value={tab}>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
-                  {tonesForTab(tab).map((tone) => {
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                  {tonesForTab(tab).map((tone, index) => {
                     const Icon = iconMap[tone.icon];
                     const isSelected = selectedTone === tone.id;
                     const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
+                    const color = getMosaicColor(tab, index);
+                    const colors = mosaicStyles[color];
 
                     return (
-                      <button
+                      <div
                         key={tone.id}
-                        className={`group relative rounded-xl border p-3.5 flex flex-col items-center gap-2 text-center transition-all duration-200 ${
+                        className={`cursor-pointer rounded-2xl border-2 p-4 flex flex-col items-center gap-2.5 text-center transition-all ${
                           isSelected
-                            ? "bg-slate-900 dark:bg-indigo-600 text-white border-slate-900 dark:border-indigo-600 shadow-lg shadow-slate-900/10 dark:shadow-indigo-600/20"
-                            : "bg-white dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-700/50 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:shadow-md hover:shadow-indigo-500/5"
-                        } ${isAnyLoading && !isSelected ? "opacity-40 pointer-events-none" : ""}`}
+                            ? "bg-blue-600 text-white border-blue-600 shadow-lg ring-2 ring-blue-400/30 scale-[1.02]"
+                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder} hover:shadow-md hover:scale-[1.01]`
+                        } ${isAnyLoading && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
                         onClick={() => handleToneClick(tone)}
                         data-testid={`button-tone-${tone.id}`}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleToneClick(tone);
+                          }
+                        }}
                       >
                         {isLoading ? (
-                          <Loader2 className="h-5 w-5 animate-spin" />
+                          <Loader2 className="h-6 w-6 animate-spin" />
                         ) : (
                           Icon && (
                             <Icon
-                              className={`h-5 w-5 transition-colors ${
-                                isSelected
-                                  ? "text-white/90"
-                                  : "text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 dark:group-hover:text-indigo-400"
+                              className={`h-6 w-6 ${
+                                isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
                               }`}
                             />
                           )
                         )}
-                        <span className={`text-[13px] font-medium leading-tight ${
-                          isSelected
-                            ? "text-white"
-                            : "text-slate-700 dark:text-slate-300"
+                        <span className={`text-sm font-semibold leading-tight ${
+                          isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
                         }`}>{tone.hebrewLabel}</span>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -457,33 +466,36 @@ export default function Home() {
 
         {(outputText || rewriteMutation.isPending) && (
           <section ref={outputRef} className="mb-10">
-            <div
-              className={`rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 transition-all duration-500 ${
-                showResult && !rewriteMutation.isPending ? "opacity-100 translate-y-0" : rewriteMutation.isPending ? "opacity-100" : "opacity-0 translate-y-2"
-              }`}
-              onMouseEnter={() => setResultHovered(true)}
-              onMouseLeave={() => setResultHovered(false)}
-            >
+            <Card className={`overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 transition-opacity duration-500 ${
+              showResult && !rewriteMutation.isPending ? "opacity-100" : rewriteMutation.isPending ? "opacity-100" : "opacity-0"
+            }`}>
               {rewriteMutation.isPending ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-16" data-testid="status-loading">
-                  <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-                  <p className="text-sm text-slate-400 dark:text-slate-500">
+                <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
+                  <div className="relative">
+                    <div className="h-12 w-12 rounded-full border-4 border-blue-200 dark:border-blue-800" />
+                    <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-blue-600" />
+                  </div>
+                  <p className="text-sm font-medium text-muted-foreground">
                     {appMode === "reply" ? "יוצר תשובה מושלמת..." : "משכתב את הטקסט..."}
                   </p>
                 </div>
               ) : (
-                <div className="p-6 relative">
-                  <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
+                <div className="p-6">
+                  <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
                     {selectedTone && (
                       <div className="flex items-center gap-2" data-testid="text-selected-tone">
                         {(() => {
                           const tone = tones.find((t) => t.id === selectedTone);
                           if (!tone) return null;
                           const Icon = iconMap[tone.icon];
+                          const tabTones = tonesForTab(tone.tab);
+                          const idx = tabTones.indexOf(tone);
+                          const color = getMosaicColor(tone.tab, idx);
+                          const cs = mosaicStyles[color];
                           return (
                             <>
-                              {Icon && <Icon className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />}
-                              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                              {Icon && <Icon className={`h-4 w-4 ${cs.text} ${cs.darkText}`} />}
+                              <span className={`text-sm font-bold ${cs.text} ${cs.darkText}`}>
                                 {tone.hebrewLabel}
                               </span>
                             </>
@@ -491,27 +503,22 @@ export default function Home() {
                         })()}
                       </div>
                     )}
-                    <div
-                      className="transition-opacity duration-200"
-                      style={{ opacity: resultHovered || copied ? 1 : 0 }}
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => handleCopy()}
+                      data-testid="button-copy"
                     >
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleCopy()}
-                        data-testid="button-copy"
-                      >
-                        {copied ? (
-                          <Check className="h-3.5 w-3.5 ml-1" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5 ml-1" />
-                        )}
-                        {copied ? "הועתק!" : "העתק"}
-                      </Button>
-                    </div>
+                      {copied ? (
+                        <Check className="h-4 w-4 ml-1.5" />
+                      ) : (
+                        <Copy className="h-4 w-4 ml-1.5" />
+                      )}
+                      {copied ? "הועתק!" : "העתק"}
+                    </Button>
                   </div>
                   <p
-                    className="whitespace-pre-wrap text-[15px] leading-[1.9] text-slate-700 dark:text-slate-300 font-light"
+                    className="whitespace-pre-wrap text-base leading-loose"
                     dir="rtl"
                     data-testid="text-output"
                   >
@@ -519,71 +526,67 @@ export default function Home() {
                   </p>
                 </div>
               )}
-            </div>
+            </Card>
           </section>
         )}
 
         {history.length > 0 && (
           <section className="mb-10" data-testid="section-history">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-bold text-muted-foreground tracking-wide">
                 היסטוריה אחרונה
               </h2>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={clearHistory}
-                className="text-slate-400 dark:text-slate-500"
+                className="text-muted-foreground"
                 data-testid="button-clear-history"
               >
-                <Trash2 className="h-3 w-3 ml-1" />
-                נקה
+                <Trash2 className="h-3.5 w-3.5 ml-1" />
+                נקה הכל
               </Button>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {history.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="group flex items-center gap-3 px-4 py-3 rounded-lg bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/40 transition-colors"
-                  data-testid={`history-entry-${entry.id}`}
-                >
-                  <div className="flex-1 min-w-0" dir="rtl">
-                    <p className="text-sm text-slate-700 dark:text-slate-300 truncate font-light">
-                      {entry.text.slice(0, 80)}{entry.text.length > 80 ? "..." : ""}
-                    </p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                      {entry.toneLabel && `${entry.toneLabel} · `}
-                      {new Date(entry.timestamp).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
-                    </p>
+                <Card key={entry.id} className="overflow-visible" data-testid={`history-entry-${entry.id}`}>
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex-1 min-w-0" dir="rtl">
+                      <p className="text-sm truncate text-foreground">
+                        {entry.text.slice(0, 80)}{entry.text.length > 80 ? "..." : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {entry.toneLabel && `${entry.toneLabel} · `}
+                        {new Date(entry.timestamp).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleCopy(entry.text)}
+                        data-testid={`button-history-copy-${entry.id}`}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleReuse(entry.text)}
+                        data-testid={`button-history-reuse-${entry.id}`}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleCopy(entry.text)}
-                      className="text-slate-400"
-                      data-testid={`button-history-copy-${entry.id}`}
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleReuse(entry.text)}
-                      className="text-slate-400"
-                      data-testid={`button-history-reuse-${entry.id}`}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
+                </Card>
               ))}
             </div>
           </section>
         )}
 
         <footer className="py-8 text-center">
-          <p className="text-xs text-slate-300 dark:text-slate-600">
+          <p className="text-xs text-muted-foreground/60">
             מופעל באמצעות Claude AI by Anthropic
           </p>
         </footer>
