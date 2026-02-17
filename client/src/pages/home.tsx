@@ -2,9 +2,9 @@ import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, type Tone } from "@/lib/tones";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -12,6 +12,7 @@ import {
   Sparkles, Minimize2, Crown, Feather, Coffee, BookOpen,
   Scale, Target, Smile, Baby, Gem, Wind, Rocket,
   Copy, Check, Loader2, PenLine, type LucideIcon, HandHeart,
+  Eraser,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -73,15 +74,17 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
+      <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-md shadow-sm">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
               <PenLine className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-bold leading-tight" data-testid="text-app-title">במילים אחרות</h1>
-              <p className="text-xs text-muted-foreground leading-tight">In Other Words</p>
+              <h1 className="text-lg font-bold leading-tight" data-testid="text-app-title">
+                במילים אחרות
+              </h1>
+              <p className="text-xs leading-tight text-muted-foreground">In Other Words</p>
             </div>
           </div>
           <ThemeToggle />
@@ -89,40 +92,43 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-8">
-        <section className="mb-8">
-          <p className="mb-4 text-center text-muted-foreground text-sm">
+        <section className="mb-10">
+          <p className="mb-5 text-center text-muted-foreground">
             כתבו את הטקסט שלכם, בחרו טון - וקבלו אותו במילים אחרות
           </p>
 
-          <Card className="p-4">
-            <Textarea
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="הכניסו את הטקסט שלכם כאן..."
-              className="min-h-[160px] resize-y border-0 bg-transparent text-base focus-visible:ring-0"
-              dir="rtl"
-              data-testid="input-text"
-            />
-            <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+          <Card className="overflow-visible shadow-md">
+            <div className="p-5">
+              <Textarea
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="הכניסו את הטקסט שלכם כאן..."
+                className="min-h-[180px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                dir="rtl"
+                data-testid="input-text"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2 flex-wrap border-t px-5 py-3">
               <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
               </span>
-              {inputText.length > 0 && (
+              <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => { setInputText(""); setOutputText(""); setSelectedTone(null); }}
                   data-testid="button-clear"
                 >
+                  <Eraser className="h-4 w-4 ml-1.5" />
                   נקה
                 </Button>
-              )}
+              </div>
             </div>
           </Card>
         </section>
 
-        <section className="mb-8">
-          <h2 className="mb-4 text-center text-sm font-semibold text-muted-foreground">
+        <section className="mb-10">
+          <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             בחרו טון
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -134,9 +140,11 @@ export default function Home() {
               return (
                 <Card
                   key={tone.id}
-                  className={`cursor-pointer p-3 flex flex-col items-center gap-2 text-center transition-colors hover-elevate ${
-                    isSelected ? "bg-primary text-primary-foreground border-primary-border" : ""
-                  } ${rewriteMutation.isPending ? "opacity-60 pointer-events-none" : ""}`}
+                  className={`cursor-pointer p-3 flex flex-col items-center gap-2 text-center shadow-sm hover-elevate ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground border-primary-border shadow-md"
+                      : ""
+                  } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
                   onClick={() => handleToneClick(tone)}
                   data-testid={`button-tone-${tone.id}`}
                   role="button"
@@ -151,7 +159,13 @@ export default function Home() {
                   {isLoading ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
-                    Icon && <Icon className="h-5 w-5" />
+                    Icon && (
+                      <Icon
+                        className={`h-5 w-5 ${
+                          isSelected ? "text-primary-foreground" : "text-primary"
+                        }`}
+                      />
+                    )
                   )}
                   <span className="text-xs font-semibold leading-tight">{tone.hebrewLabel}</span>
                 </Card>
@@ -161,43 +175,39 @@ export default function Home() {
         </section>
 
         {(outputText || rewriteMutation.isPending) && (
-          <section ref={outputRef} className="mb-8">
-            <h2 className="mb-4 text-center text-sm font-semibold text-muted-foreground">
-              התוצאה
+          <section ref={outputRef} className="mb-10">
+            <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
+              התוצאה החדשה שלך:
             </h2>
-            <Card className="p-4">
+            <Card className="overflow-visible shadow-md bg-accent/30 dark:bg-accent/20">
               {rewriteMutation.isPending ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-12" data-testid="status-loading">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  <p className="text-sm text-muted-foreground">ממתין לתשובה...</p>
+                <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
+                  <div className="relative">
+                    <div className="h-12 w-12 rounded-full border-4 border-primary/20" />
+                    <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-primary" />
+                  </div>
+                  <p className="text-sm font-medium text-muted-foreground">משכתב את הטקסט...</p>
                 </div>
               ) : (
-                <>
-                  {selectedTone && (
-                    <div className="mb-3 flex items-center gap-2" data-testid="text-selected-tone">
-                      {(() => {
-                        const tone = tones.find((t) => t.id === selectedTone);
-                        if (!tone) return null;
-                        const Icon = iconMap[tone.icon];
-                        return (
-                          <>
-                            {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
-                            <span className="text-xs font-medium text-muted-foreground">
-                              {tone.hebrewLabel}
-                            </span>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  )}
-                  <p
-                    className="whitespace-pre-wrap text-base leading-relaxed"
-                    dir="rtl"
-                    data-testid="text-output"
-                  >
-                    {outputText}
-                  </p>
-                  <div className="mt-4 flex justify-start">
+                <div className="p-5">
+                  <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
+                    {selectedTone && (
+                      <div className="flex items-center gap-2" data-testid="text-selected-tone">
+                        {(() => {
+                          const tone = tones.find((t) => t.id === selectedTone);
+                          if (!tone) return null;
+                          const Icon = iconMap[tone.icon];
+                          return (
+                            <>
+                              {Icon && <Icon className="h-4 w-4 text-primary" />}
+                              <span className="text-xs font-bold text-primary">
+                                {tone.hebrewLabel}
+                              </span>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -205,21 +215,28 @@ export default function Home() {
                       data-testid="button-copy"
                     >
                       {copied ? (
-                        <Check className="h-4 w-4 ml-2" />
+                        <Check className="h-4 w-4 ml-1.5" />
                       ) : (
-                        <Copy className="h-4 w-4 ml-2" />
+                        <Copy className="h-4 w-4 ml-1.5" />
                       )}
                       {copied ? "הועתק!" : "העתק"}
                     </Button>
                   </div>
-                </>
+                  <p
+                    className="whitespace-pre-wrap text-base leading-loose"
+                    dir="rtl"
+                    data-testid="text-output"
+                  >
+                    {outputText}
+                  </p>
+                </div>
               )}
             </Card>
           </section>
         )}
 
-        <footer className="py-6 text-center">
-          <p className="text-xs text-muted-foreground">
+        <footer className="py-8 text-center">
+          <p className="text-xs text-muted-foreground/60">
             מופעל באמצעות Claude AI by Anthropic
           </p>
         </footer>

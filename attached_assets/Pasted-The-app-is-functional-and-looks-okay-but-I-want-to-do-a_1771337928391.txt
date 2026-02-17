@@ -1,0 +1,29 @@
+The app is functional and looks okay, but I want to do a major UI/UX overhaul to make it look professional, modern, and visually appealing.
+
+Please keep all current functionality (Hebrew RTL, the 20 tone buttons with icons, Claude integration), but update the design with the following guidelines:
+
+1.  **COLOR THEME (Indigo & Modern):**
+    * Primary Color: A modern Indigo/Violet (e.g., Tailwind's `indigo-600`).
+    * Background: A clean, off-white / light gray for the main background to reduce eye strain.
+    * Accent: Use lighter shades of indigo for hover states and button backgrounds.
+
+2.  **HEADER REDESIGN:**
+    * Make the main header bar a solid Primary Indigo color.
+    * The title "במילים אחרות" should be bold white text.
+    * Ensure the dark mode toggle is nicely integrated into this colored header (maybe white icon).
+
+3.  **MAIN INPUT AREA:**
+    * Style the large text area with a softer border and a subtle shadow so it stands out ("pop") from the background.
+    * Improve the placeholder text contrast.
+
+4.  **TONE BUTTONS GRID (UX Improvements):**
+    * **Default State:** The cards should have a clean white background with indigo icons and text. Add a subtle shadow.
+    * **Hover State:** When hovering over a button, it should slightly lift up (transform translateY) and the border color should change to the Primary Indigo.
+    * **Active/Loading State:** When a button is clicked, it should turn into a solid Indigo background with white text/icon, showing it's the active selection while waiting for the response.
+
+5.  **NEW "OUTPUT BOX" SECTION (Crucial):**
+    * Below the button grid, add a distinct new section for the result.
+    * It should have a clear heading in Hebrew like: "התוצאה החדשה שלך:"
+    * The box itself should look distinct from the input box (maybe a slightly different background color like very pale indigo).
+    * **Copy Button:** Inside this output box, in the top-left corner (since it's RTL), add a clean "Copy icon" button that copies the result to the clipboard.
+    * **Loading Spinner:** While awaiting the API response, show a clean loading spinner inside this output box instead of text.
