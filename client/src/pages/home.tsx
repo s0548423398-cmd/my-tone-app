@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
@@ -22,6 +22,7 @@ import {
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
+  Download, Link, X,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -111,9 +112,39 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
   const [showResult, setShowResult] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [urlCopied, setUrlCopied] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
+
+  const appUrl = typeof window !== "undefined" ? window.location.origin : "";
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler as EventListener);
+    return () => window.removeEventListener("beforeinstallprompt", handler as EventListener);
+  }, []);
+
+  const handleNativeInstall = useCallback(async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    setDeferredPrompt(null);
+    setShowInstallModal(false);
+  }, [deferredPrompt]);
+
+  const handleCopyUrl = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(appUrl);
+      setUrlCopied(true);
+      setTimeout(() => setUrlCopied(false), 2000);
+    } catch {}
+  }, [appUrl]);
 
   useEffect(() => {
     if (outputText) {
@@ -658,6 +689,99 @@ export default function Home() {
           </p>
         </footer>
       </main>
+
+      <button
+        onClick={() => setShowInstallModal(true)}
+        className="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-lg transition-transform hover:scale-[1.03] active:scale-[0.98]"
+        data-testid="button-install-floating"
+      >
+        <Download className="h-5 w-5" />
+        <span className="hidden sm:inline">הורדת אפליקציה</span>
+      </button>
+
+      {showInstallModal && (
+        <>
+          <div
+            className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowInstallModal(false)}
+            data-testid="overlay-install-modal"
+          />
+          <div
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[90] w-[360px] max-w-[92vw] bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6"
+            dir="rtl"
+            data-testid="modal-install"
+          >
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <h3 className="text-lg font-bold text-foreground">
+                הורידו את האפליקציה למסך הבית
+              </h3>
+              <button
+                onClick={() => setShowInstallModal(false)}
+                className="p-1 rounded-md text-muted-foreground transition-colors hover-elevate active-elevate-2"
+                data-testid="button-close-install-modal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {deferredPrompt && (
+                <button
+                  onClick={handleNativeInstall}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold transition-colors hover-elevate active-elevate-2"
+                  data-testid="button-native-install"
+                >
+                  <Download className="h-5 w-5" />
+                  התקן עכשיו
+                </button>
+              )}
+
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+                <Smartphone className="h-5 w-5 text-blue-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-foreground mb-1">iPhone / iPad</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    לחצו על כפתור השיתוף (ריבוע עם חץ) ואז על &lrm;"הוספה למסך הבית"
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+                <Smartphone className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-bold text-foreground mb-1">Android</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    לחצו על התקן או על 3 הנקודות ואז &lrm;"התקן אפליקציה"
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-600">
+                <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1.5">
+                  <Link className="h-3.5 w-3.5" />
+                  קישור לאפליקציה:
+                </p>
+                <div className="flex items-center gap-2">
+                  <div
+                    className="flex-1 min-w-0 bg-slate-100 dark:bg-slate-700 rounded-lg px-3 py-2 text-xs text-foreground font-mono truncate select-all"
+                    dir="ltr"
+                    data-testid="text-app-url"
+                  >
+                    {appUrl}
+                  </div>
+                  <button
+                    onClick={handleCopyUrl}
+                    className="shrink-0 p-2 rounded-lg bg-indigo-600 text-white transition-colors hover-elevate active-elevate-2"
+                    data-testid="button-copy-url"
+                  >
+                    {urlCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
