@@ -62,7 +62,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
-- 2026-02-17: Added Persona dropdown (8 writing roles) with AI prompt integration
+- 2026-02-17: Expanded Persona dropdown to 18 writing roles with detailed AI instructions per role
 - 2026-02-17: Header background image (logo.png), PWA setup, download/install modal in sidebar
 - 2026-02-17: Added Reply Mode toggle - rewrite vs reply with dynamic UI, purple glow, and separate AI prompt logic
 - 2026-02-17: Added searchable template sidebar with 4 categories (Work, Education, Events, Official)

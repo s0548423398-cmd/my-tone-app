@@ -20,6 +20,8 @@ import {
   Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
   Users, UserCog, Building, MessageSquareReply, PenTool,
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
+  HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
+  Dumbbell, Banknote, Palette, Stethoscope, Wrench,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -39,7 +41,7 @@ const iconMap: Record<string, LucideIcon> = {
 type LengthOption = "short" | "normal" | "detailed";
 type AudienceOption = "casual" | "professional" | "formal";
 type AppMode = "rewrite" | "reply";
-type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academic" | "writer" | "lawyer" | "techie";
+type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academic" | "writer" | "lawyer" | "techie" | "customer-service" | "teacher" | "hr" | "realtor" | "food-blogger" | "coach" | "financial" | "designer" | "health" | "technician";
 
 const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
   { value: "general", label: "כללי", icon: User },
@@ -50,6 +52,16 @@ const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[
   { value: "writer", label: "סופר/משורר", icon: BookMarked },
   { value: "lawyer", label: "עורך דין", icon: Scale },
   { value: "techie", label: "איש הייטק", icon: Monitor },
+  { value: "customer-service", label: "נציג שירות לקוחות", icon: HeadphonesIcon },
+  { value: "teacher", label: "מורה / איש חינוך", icon: School },
+  { value: "hr", label: "מנהל משאבי אנוש (HR)", icon: UserRound },
+  { value: "realtor", label: 'מתווך נדל"ן', icon: HomeIcon },
+  { value: "food-blogger", label: "בלוגר אוכל / שף", icon: UtensilsCrossed },
+  { value: "coach", label: "מאמן אישי (Coach)", icon: Dumbbell },
+  { value: "financial", label: "יועץ פיננסי", icon: Banknote },
+  { value: "designer", label: "מעצב / יוצר", icon: Palette },
+  { value: "health", label: "איש מקצוע בתחום הבריאות", icon: Stethoscope },
+  { value: "technician", label: "בעל מקצוע / טכנאי", icon: Wrench },
 ];
 
 const lengthOptions: { value: LengthOption; label: string }[] = [
