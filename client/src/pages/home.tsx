@@ -126,6 +126,19 @@ function saveHistory(entries: HistoryEntry[]) {
   localStorage.setItem("rewrite-history", JSON.stringify(entries.slice(0, 5)));
 }
 
+function loadStyleExamples(): string[] {
+  try {
+    const raw = localStorage.getItem("style-sync-examples");
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveStyleExamples(examples: string[]) {
+  localStorage.setItem("style-sync-examples", JSON.stringify(examples));
+}
+
 export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
@@ -145,6 +158,10 @@ export default function Home() {
   const [urlCopied, setUrlCopied] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showFloatingInstall, setShowFloatingInstall] = useState(false);
+  const [styleExamples, setStyleExamples] = useState<string[]>(loadStyleExamples);
+  const [showStyleSync, setShowStyleSync] = useState(false);
+  const [newStyleExample, setNewStyleExample] = useState("");
+  const [copiedReplyIdx, setCopiedReplyIdx] = useState<number | null>(null);
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -312,8 +329,8 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
 
   const analyzeMutation = useMutation({
-    mutationFn: async ({ text, intent }: { text: string; intent?: string }) => {
-      const res = await apiRequest("POST", "/api/analyze", { text, intent });
+    mutationFn: async ({ text, intent, style_examples }: { text: string; intent?: string; style_examples?: string[] }) => {
+      const res = await apiRequest("POST", "/api/analyze", { text, intent, style_examples });
       return res.json();
     },
     onSuccess: (data: AnalysisResult) => {
@@ -333,7 +350,11 @@ export default function Home() {
       toast({ title: "שימו לב", description: "הדביקו הודעה לפני הניתוח" });
       return;
     }
-    analyzeMutation.mutate({ text: inputText, intent: replyIntent || undefined });
+    analyzeMutation.mutate({
+      text: inputText,
+      intent: replyIntent || undefined,
+      style_examples: styleExamples.length > 0 ? styleExamples : undefined,
+    });
   };
 
   const handleUseReplyOption = (text: string) => {
@@ -343,6 +364,36 @@ export default function Home() {
     setTimeout(() => {
       outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
+  };
+
+  const handleCopyReply = async (text: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedReplyIdx(idx);
+      setTimeout(() => setCopiedReplyIdx(null), 2000);
+    } catch {
+      toast({ title: "שגיאה", description: "לא ניתן להעתיק", variant: "destructive" });
+    }
+  };
+
+  const handleAddStyleExample = () => {
+    const trimmed = newStyleExample.trim();
+    if (!trimmed) return;
+    if (styleExamples.length >= 5) {
+      toast({ title: "שימו לב", description: "ניתן להוסיף עד 5 דוגמאות סגנון" });
+      return;
+    }
+    const updated = [...styleExamples, trimmed];
+    setStyleExamples(updated);
+    saveStyleExamples(updated);
+    setNewStyleExample("");
+    toast({ title: "נשמר", description: "דוגמת הסגנון נוספה בהצלחה" });
+  };
+
+  const handleRemoveStyleExample = (idx: number) => {
+    const updated = styleExamples.filter((_, i) => i !== idx);
+    setStyleExamples(updated);
+    saveStyleExamples(updated);
   };
 
   const handleQuickRefine = (instruction: string) => {
@@ -525,6 +576,63 @@ export default function Home() {
                 />
               </div>
             )}
+            {appMode === "reply" && (
+              <div className="px-5 pb-2" dir="rtl">
+                <button
+                  onClick={() => setShowStyleSync(!showStyleSync)}
+                  className="flex items-center gap-1.5 text-sm font-medium text-teal-600 dark:text-teal-400 transition-colors"
+                  data-testid="button-toggle-style-sync"
+                >
+                  <PenLine className="h-3.5 w-3.5" />
+                  סנכרון סגנון כתיבה
+                  {styleExamples.length > 0 && (
+                    <span className="text-xs bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 rounded-full">{styleExamples.length}/5</span>
+                  )}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showStyleSync ? "rotate-180" : ""}`} />
+                </button>
+                {showStyleSync && (
+                  <div className="mt-3 rounded-lg border border-teal-200 dark:border-teal-700/40 bg-teal-50/30 dark:bg-teal-900/10 p-4 space-y-3" data-testid="style-sync-panel">
+                    <p className="text-xs text-muted-foreground">הדביקו 3-5 דוגמאות מהודעות שכתבתם בעבר. הבינה המלאכותית תלמד את הסגנון שלכם ותתאים את התגובות.</p>
+                    {styleExamples.map((example, idx) => (
+                      <div key={idx} className="flex items-start gap-2 rounded-md bg-background p-2.5 border" data-testid={`style-example-${idx}`}>
+                        <p className="text-sm flex-1 leading-relaxed">{example}</p>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveStyleExample(idx)}
+                          data-testid={`button-remove-style-${idx}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Button>
+                      </div>
+                    ))}
+                    {styleExamples.length < 5 && (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={newStyleExample}
+                          onChange={(e) => setNewStyleExample(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Enter") handleAddStyleExample(); }}
+                          placeholder="הדביקו דוגמה מהודעה שכתבתם..."
+                          className="flex-1 rounded-md border px-3 py-2 text-sm bg-background placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-teal-400"
+                          dir="rtl"
+                          data-testid="input-style-example"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddStyleExample}
+                          data-testid="button-add-style-example"
+                        >
+                          <Plus className="h-4 w-4 ml-1" />
+                          הוסף
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="flex items-center justify-between gap-2 flex-wrap border-t px-5 py-3">
               <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
@@ -602,25 +710,29 @@ export default function Home() {
 
                   <div className="mb-4">
                     <h4 className="text-sm font-semibold text-muted-foreground mb-3">מד ויברציות:</h4>
-                    <div className="grid grid-cols-3 gap-3" data-testid="vibe-scores">
+                    <div className="space-y-3" data-testid="vibe-scores">
                       {[
-                        { label: "אגרסיביות", key: "aggression" as const, color: "bg-red-500", bgColor: "bg-red-100 dark:bg-red-900/30" },
-                        { label: "חמימות", key: "warmth" as const, color: "bg-amber-500", bgColor: "bg-amber-100 dark:bg-amber-900/30" },
-                        { label: "מקצועיות", key: "professionalism" as const, color: "bg-blue-500", bgColor: "bg-blue-100 dark:bg-blue-900/30" },
-                      ].map((vibe) => (
-                        <div key={vibe.key} className={`rounded-lg p-3 text-center ${vibe.bgColor}`}>
-                          <div className="text-xs text-muted-foreground mb-1">{vibe.label}</div>
-                          <div className="text-2xl font-bold" data-testid={`text-vibe-${vibe.key}`}>
-                            {analysisResult.vibe_scores[vibe.key]}
+                        { label: "אגרסיביות", key: "aggression" as const, color: "bg-red-500", highColor: "bg-red-500", lowColor: "bg-green-500" },
+                        { label: "חמימות", key: "warmth" as const, color: "bg-amber-500", highColor: "bg-amber-500", lowColor: "bg-amber-500" },
+                        { label: "מקצועיות", key: "professionalism" as const, color: "bg-blue-500", highColor: "bg-blue-500", lowColor: "bg-blue-500" },
+                      ].map((vibe) => {
+                        const score = analysisResult.vibe_scores[vibe.key];
+                        const barColor = vibe.key === "aggression" ? (score > 7 ? vibe.highColor : vibe.lowColor) : vibe.color;
+                        return (
+                          <div key={vibe.key}>
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-sm font-medium">{vibe.label}</span>
+                              <span className="text-sm font-bold" data-testid={`text-vibe-${vibe.key}`}>{score}/10</span>
+                            </div>
+                            <div className="h-2 rounded-full bg-muted overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${barColor} transition-all duration-700 ease-out`}
+                                style={{ width: `${(score / 10) * 100}%` }}
+                              />
+                            </div>
                           </div>
-                          <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${vibe.color} transition-all duration-500`}
-                              style={{ width: `${(analysisResult.vibe_scores[vibe.key] / 10) * 100}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -631,12 +743,21 @@ export default function Home() {
                         <div key={idx} className="rounded-lg border p-4 hover-elevate cursor-pointer transition-all" onClick={() => handleUseReplyOption(option.text)} data-testid={`reply-option-${idx}`}>
                           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                             <span className="font-semibold text-sm">{option.label}</span>
-                            <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleUseReplyOption(option.text); }} data-testid={`button-use-reply-${idx}`}>
-                              השתמש בתגובה
-                            </Button>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleCopyReply(option.text, idx); }} data-testid={`button-copy-reply-${idx}`}>
+                                {copiedReplyIdx === idx ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
+                                {copiedReplyIdx === idx ? "הועתק" : "העתק"}
+                              </Button>
+                              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleUseReplyOption(option.text); }} data-testid={`button-use-reply-${idx}`}>
+                                השתמש בתגובה
+                              </Button>
+                            </div>
                           </div>
                           <p className="text-sm leading-relaxed mb-2">{option.text}</p>
-                          <p className="text-xs text-muted-foreground">{option.why_use_this}</p>
+                          <div className="flex items-start gap-1.5 mt-2 pt-2 border-t border-dashed">
+                            <SearchCheck className="h-3.5 w-3.5 mt-0.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                            <p className="text-xs text-muted-foreground">{option.why_use_this}</p>
+                          </div>
                         </div>
                       ))}
                     </div>

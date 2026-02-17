@@ -191,7 +191,7 @@ export async function registerRoutes(
 
   app.post("/api/analyze", async (req, res) => {
     try {
-      const { text, intent } = req.body;
+      const { text, intent, style_examples } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין הודעה לניתוח" });
@@ -199,6 +199,10 @@ export async function registerRoutes(
 
       const intentContext = intent && typeof intent === "string" && intent.trim().length > 0
         ? `\n\nכוונת המשתמש לתגובה: "${intent.trim()}"`
+        : "";
+
+      const styleReference = Array.isArray(style_examples) && style_examples.length > 0
+        ? `\n\nדוגמאות מסגנון הכתיבה של המשתמש (התאם את התגובות לסגנון זה):\n${style_examples.map((ex: string, i: number) => `${i + 1}. "${ex}"`).join("\n")}`
         : "";
 
       const systemPrompt = `אתה מנוע אינטליגנציה חברתית מומחה. כשמשתמש נותן לך הודעה שקיבל, עליך לנתח אותה ולהחזיר תשובה במבנה JSON בלבד.
@@ -223,15 +227,15 @@ export async function registerRoutes(
 כללים:
 - כתוב אך ורק בעברית
 - החזר JSON תקין בלבד, ללא טקסט נוסף מחוץ ל-JSON
-- תן בדיוק 3 אפשרויות תגובה מגוונות ב-reply_options
+- תן בדיוק 3 אפשרויות תגובה: הראשונה בסגנון "ידידותי" (label: "הדרך הידידותית"), השנייה בסגנון "ישיר" (label: "הדרך הישירה"), והשלישית בסגנון "מקצועי" (label: "הדרך המקצועית")
 - הציעי אפשרויות מעשיות שבן אדם אמיתי היה שולח
 - ציוני ה-vibe חייבים להיות מספרים שלמים בין 0 ל-10
-- הניתוח צריך להיות חד, ישיר ותובנתי`;
+- הניתוח צריך להיות חד, ישיר ותובנתי${style_examples && style_examples.length > 0 ? "\n- כשיש דוגמאות סגנון של המשתמש, התאם את התגובות המוצעות לסגנון הכתיבה שלו - אורך משפטים, ביטויים אופייניים, ורמת פורמליות" : ""}`;
 
       const userContent = `נתח את ההודעה הבאה והצע תגובות:
 
 ההודעה שהתקבלה:
-${text}${intentContext}`;
+${text}${intentContext}${styleReference}`;
 
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
