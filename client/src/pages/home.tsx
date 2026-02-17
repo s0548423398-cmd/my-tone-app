@@ -43,6 +43,15 @@ type LengthOption = "short" | "normal" | "detailed";
 type AudienceOption = "casual" | "professional" | "formal";
 type AppMode = "rewrite" | "reply";
 type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academic" | "writer" | "lawyer" | "techie" | "customer-service" | "teacher" | "hr" | "realtor" | "food-blogger" | "coach" | "financial" | "designer" | "health" | "technician";
+type GenderOption = "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "neutral";
+
+const genderOptions: { value: GenderOption; label: string; senderIcon: LucideIcon; receiverIcon: LucideIcon }[] = [
+  { value: "male-to-female", label: "גבר לאישה", senderIcon: User, receiverIcon: UserRound },
+  { value: "female-to-male", label: "אישה לגבר", senderIcon: UserRound, receiverIcon: User },
+  { value: "male-to-male", label: "גבר לגבר", senderIcon: User, receiverIcon: User },
+  { value: "female-to-female", label: "אישה לאישה", senderIcon: UserRound, receiverIcon: UserRound },
+  { value: "neutral", label: "כללי", senderIcon: Users, receiverIcon: Users },
+];
 
 const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
   { value: "general", label: "כללי", icon: User },
@@ -106,6 +115,7 @@ export default function Home() {
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaOption>("general");
+  const [selectedGender, setSelectedGender] = useState<GenderOption>("neutral");
   const [appMode, setAppMode] = useState<AppMode>("rewrite");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
@@ -211,8 +221,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -259,7 +269,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender });
   };
 
   const handleEnhance = () => {
@@ -521,6 +531,39 @@ export default function Home() {
                   {opt.label}
                 </button>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mb-6">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            פנייה (ממי למי):
+          </h2>
+          <div className="flex justify-center" data-testid="control-gender">
+            <div className="inline-flex flex-wrap justify-center rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-1">
+              {genderOptions.map((opt) => {
+                const SenderIcon = opt.senderIcon;
+                const ReceiverIcon = opt.receiverIcon;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => setSelectedGender(opt.value)}
+                    className={`flex items-center gap-1.5 px-3 py-2 text-sm font-semibold rounded-lg transition-all ${
+                      selectedGender === opt.value
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                    data-testid={`button-gender-${opt.value}`}
+                  >
+                    <SenderIcon className="h-3.5 w-3.5" />
+                    <span className="text-xs opacity-70">
+                      {selectedGender === opt.value ? "\u2190" : "\u2190"}
+                    </span>
+                    <ReceiverIcon className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline mr-1">{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>

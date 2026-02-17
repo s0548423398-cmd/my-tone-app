@@ -61,6 +61,14 @@ const audienceInstructions: Record<string, string> = {
   formal: "קהל היעד הוא רשויות, אנשים זרים, או גורמים רשמיים. השתמש בשפה רשמית, פורמלית ומכובדת מאוד.",
 };
 
+const genderInstructions: Record<string, string> = {
+  "male-to-female": "הכותב הוא גבר והנמען היא אישה. השתמש בפניות בלשון זכר עבור הכותב (אני כותב, אני שמח, אני מקווה) ובלשון נקבה עבור הנמענת (את, שלך, כותבת, מוזמנת). לדוגמה: 'את מוזמנת', 'אני רוצה לספר לך', 'אני שמח שאת כאן'.",
+  "female-to-male": "הכותבת היא אישה והנמען הוא גבר. השתמשי בפניות בלשון נקבה עבור הכותבת (אני כותבת, אני שמחה, אני מקווה) ובלשון זכר עבור הנמען (אתה, שלך, כותב, מוזמן). לדוגמה: 'אתה מוזמן', 'אני רוצה לספר לך', 'אני שמחה שאתה כאן'.",
+  "male-to-male": "הכותב הוא גבר והנמען הוא גבר. השתמש בלשון זכר עבור שניהם. לדוגמה: 'אתה מוזמן', 'אני שמח', 'אני כותב לך'.",
+  "female-to-female": "הכותבת היא אישה והנמענת היא אישה. השתמשי בלשון נקבה עבור שתיהן. לדוגמה: 'את מוזמנת', 'אני שמחה', 'אני כותבת לך'.",
+  neutral: "",
+};
+
 const personaInstructions: Record<string, string> = {
   general: "",
   blogger: "אמץ את הפרסונה של בלוגר מקצועי. השתמש בסגנון אישי, נגיש ומעניין, עם דעות ברורות, פניות לקורא, וטון שיחתי-מקצועי.",
@@ -88,7 +96,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general" } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral" } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -105,6 +113,7 @@ export async function registerRoutes(
       const lengthInstruction = lengthInstructions[length] || lengthInstructions.normal;
       const audienceInstruction = audience && audienceInstructions[audience] ? `\n- ${audienceInstructions[audience]}` : "";
       const personaInstruction = persona && personaInstructions[persona] ? `\n- ${personaInstructions[persona]}` : "";
+      const genderInstruction = gender && genderInstructions[gender] ? `\n- חובה: ${genderInstructions[gender]}` : "";
 
       const isReplyMode = mode === "reply";
       const tonePrompt = tonePrompts[toneId];
@@ -119,7 +128,7 @@ export async function registerRoutes(
 - אל תשכתב את ההודעה שהתקבלה - במקום זאת, כתוב תשובה ישירה אליה
 - התשובה צריכה להיות בטון שנבחר - למשל, אם נבחר "מצחיק", כתוב תשובה מצחיקה להודעה
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}`;
 
         userContent = `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
       } else {
@@ -128,7 +137,7 @@ export async function registerRoutes(
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }

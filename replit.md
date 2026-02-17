@@ -50,7 +50,7 @@ server/
 - Gradient page background
 
 ## API Endpoints
-- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string }` - Returns: `{ rewrittenText: string }`
+- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string, gender?: "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "neutral" }` - Returns: `{ rewrittenText: string }`
 
 ## Environment
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
@@ -62,6 +62,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Added Gender Selection feature (5 options: male-to-female, female-to-male, male-to-male, female-to-female, neutral) for correct Hebrew grammar
 - 2026-02-17: Expanded Persona dropdown to 18 writing roles with detailed AI instructions per role
 - 2026-02-17: Header background image (logo.png), PWA setup, download/install modal in sidebar
 - 2026-02-17: Added Reply Mode toggle - rewrite vs reply with dynamic UI, purple glow, and separate AI prompt logic
