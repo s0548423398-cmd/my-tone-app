@@ -18,7 +18,7 @@ import {
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
   Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
-  Users, UserCog, Building,
+  Users, UserCog, Building, MessageSquareReply, PenTool,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -33,6 +33,7 @@ const iconMap: Record<string, LucideIcon> = {
 
 type LengthOption = "short" | "normal" | "detailed";
 type AudienceOption = "casual" | "professional" | "formal";
+type AppMode = "rewrite" | "reply";
 
 const lengthOptions: { value: LengthOption; label: string }[] = [
   { value: "short", label: "קצר" },
@@ -74,6 +75,7 @@ export default function Home() {
   const [selectedTone, setSelectedTone] = useState<string | null>(null);
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
+  const [appMode, setAppMode] = useState<AppMode>("rewrite");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -119,8 +121,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience });
+    mutationFn: async ({ text, toneId, length, audience, mode }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -167,7 +169,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode });
   };
 
   const handleEnhance = () => {
@@ -246,19 +248,63 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8">
+        <section className="mb-6">
+          <div className="flex justify-center mb-5" data-testid="control-mode">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+              <button
+                onClick={() => setAppMode("rewrite")}
+                className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
+                  appMode === "rewrite"
+                    ? "bg-indigo-600 text-white shadow-md"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+                data-testid="button-mode-rewrite"
+              >
+                <PenTool className="h-4 w-4" />
+                שכתוב טקסט שלי
+              </button>
+              <button
+                onClick={() => setAppMode("reply")}
+                className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
+                  appMode === "reply"
+                    ? "bg-purple-600 text-white shadow-md"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+                data-testid="button-mode-reply"
+              >
+                <MessageSquareReply className="h-4 w-4" />
+                מענה להודעה
+              </button>
+            </div>
+          </div>
+        </section>
+
         <section className="mb-10">
           <p className="mb-5 text-center text-muted-foreground">
-            כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות
+            {appMode === "reply"
+              ? "הדביקו את ההודעה שקיבלתם, בחרו טון - וקבלו תשובה מושלמת"
+              : "כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות"}
           </p>
 
-          <Card className="overflow-visible shadow-md">
+          <Card className={`overflow-visible shadow-md transition-all duration-300 ${
+            appMode === "reply"
+              ? "ring-2 ring-purple-400/50 dark:ring-purple-500/40"
+              : ""
+          }`}>
             <div className="p-5">
+              <label className="block text-sm font-semibold text-muted-foreground mb-2" dir="rtl" data-testid="text-input-label">
+                {appMode === "reply"
+                  ? "מה שלחו לך? (הדבק כאן את ההודעה)"
+                  : "הטקסט שלכם"}
+              </label>
               <Textarea
                 ref={textareaRef}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."
-                className="min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0"
+                placeholder={appMode === "reply"
+                  ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
+                  : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
+                className={`min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0`}
                 dir="rtl"
                 data-testid="input-text"
               />
@@ -354,7 +400,7 @@ export default function Home() {
 
         <section className="mb-10">
           <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            בחרו טון
+            {appMode === "reply" ? "בחרו טון לתשובה" : "בחרו טון"}
           </h2>
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ToneTab)} dir="rtl">
@@ -429,7 +475,9 @@ export default function Home() {
                     <div className="h-12 w-12 rounded-full border-4 border-blue-200 dark:border-blue-800" />
                     <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-blue-600" />
                   </div>
-                  <p className="text-sm font-medium text-muted-foreground">משכתב את הטקסט...</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {appMode === "reply" ? "יוצר תשובה מושלמת..." : "משכתב את הטקסט..."}
+                  </p>
                 </div>
               ) : (
                 <div className="p-6">

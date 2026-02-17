@@ -30,6 +30,10 @@ server/
 
 ## Key Features
 - RTL Hebrew interface
+- **Reply Mode**: Toggle between "Rewrite" (שכתוב טקסט שלי) and "Reply" (מענה להודעה) modes
+  - Reply mode: paste a received message, pick a tone, get a perfect response in that tone
+  - Rewrite mode: paste your own text, pick a tone, get it rewritten
+  - Purple glow on textarea in reply mode, dynamic labels/placeholders
 - 40 writing tones with Hebrew labels and icons
 - 4 category tabs: Professional, Creative, Personal, Social
 - Length control: Short, Normal, Detailed
@@ -44,7 +48,7 @@ server/
 - Gradient page background
 
 ## API Endpoints
-- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ rewrittenText: string }`
+- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply" }` - Returns: `{ rewrittenText: string }`
 
 ## Environment
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
@@ -56,6 +60,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Added Reply Mode toggle - rewrite vs reply with dynamic UI, purple glow, and separate AI prompt logic
 - 2026-02-17: Added searchable template sidebar with 4 categories (Work, Education, Events, Official)
 - 2026-02-17: UI redesign - navy header, iOS segmented controls, underline tabs, mosaic colors, gradient bg
 - 2026-02-17: Expanded to 40 tones in 4 tabbed categories, added length control feature

@@ -67,7 +67,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite" } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -84,14 +84,32 @@ export async function registerRoutes(
       const lengthInstruction = lengthInstructions[length] || lengthInstructions.normal;
       const audienceInstruction = audience && audienceInstructions[audience] ? `\n- ${audienceInstructions[audience]}` : "";
 
-      const systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשכתב טקסטים בטונים שונים.
+      const isReplyMode = mode === "reply";
+      const tonePrompt = tonePrompts[toneId];
+
+      let systemPrompt: string;
+      let userContent: string;
+
+      if (isReplyMode) {
+        systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לכתוב תשובות להודעות שהמשתמש קיבל.
+כללים:
+- כתוב אך ורק בעברית
+- אל תשכתב את ההודעה שהתקבלה - במקום זאת, כתוב תשובה ישירה אליה
+- התשובה צריכה להיות בטון שנבחר - למשל, אם נבחר "מצחיק", כתוב תשובה מצחיקה להודעה
+- החזר רק את התשובה, ללא הסברים או הערות
+- ${lengthInstruction}${audienceInstruction}`;
+
+        userContent = `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
+      } else {
+        systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשכתב טקסטים בטונים שונים.
 כללים:
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
 - ${lengthInstruction}${audienceInstruction}`;
 
-      const tonePrompt = tonePrompts[toneId];
+        userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
+      }
 
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
@@ -100,7 +118,7 @@ export async function registerRoutes(
         messages: [
           {
             role: "user",
-            content: `${tonePrompt}\n\nהטקסט המקורי:\n${text}`,
+            content: userContent,
           },
         ],
       });
