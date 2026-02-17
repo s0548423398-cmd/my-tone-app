@@ -69,7 +69,7 @@ export function TemplateSidebar({ open, onClose, onSelectTemplate }: TemplateSid
   return (
     <>
       <div
-        className={`fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[60] bg-black/20 backdrop-blur-sm transition-opacity duration-300 ${
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         onClick={onClose}
@@ -77,40 +77,40 @@ export function TemplateSidebar({ open, onClose, onSelectTemplate }: TemplateSid
       />
 
       <div
-        className={`fixed top-0 right-0 z-[70] h-full w-[340px] max-w-[85vw] bg-[#1e293b] text-white shadow-2xl transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 z-[70] h-full w-[340px] max-w-[85vw] bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transition-transform duration-300 ease-in-out ${
           open ? "translate-x-0" : "translate-x-full"
         }`}
         dir="rtl"
         aria-hidden={!open}
         data-testid="sidebar-templates"
       >
-        <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-white/10">
-          <h2 className="text-base font-bold">תבניות טקסט</h2>
+        <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-white">תבניות טקסט</h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-slate-300 hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors"
             data-testid="button-sidebar-close"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="px-4 py-3">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="חיפוש תבנית..."
-              className="w-full bg-white/10 border border-white/15 rounded-lg py-2.5 pr-10 pl-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+              className="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg py-2 pr-9 pl-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 dark:focus:border-indigo-500/50 transition-all"
               dir="rtl"
               data-testid="input-template-search"
             />
           </div>
         </div>
 
-        <div className="overflow-y-auto h-[calc(100%-120px)] px-2 pb-4">
+        <div className="overflow-y-auto h-[calc(100%-120px)] px-3 pb-4">
           {filteredCategories.length === 0 && (
             <div className="text-center py-10 text-slate-400 text-sm">
               לא נמצאו תבניות
@@ -123,32 +123,32 @@ export function TemplateSidebar({ open, onClose, onSelectTemplate }: TemplateSid
             const isExpanded = isSearching || expandedCategories[category.id] === true;
 
             return (
-              <div key={category.id} className="mb-1" data-testid={`category-${category.id}`}>
+              <div key={category.id} className="mb-0.5" data-testid={`category-${category.id}`}>
                 <button
                   onClick={() => toggleCategory(category.id)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/8 transition-colors"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                   data-testid={`button-category-${category.id}`}
                 >
-                  {Icon && <Icon className="h-4.5 w-4.5 text-blue-400" />}
+                  {Icon && <Icon className="h-4 w-4 text-slate-400 dark:text-slate-500" />}
                   <span className="flex-1 text-right">{category.label}</span>
-                  <span className="text-xs text-slate-500 ml-1">{category.templates.length}</span>
+                  <span className="text-xs text-slate-400 dark:text-slate-600 ml-1">{category.templates.length}</span>
                   {isExpanded ? (
-                    <ChevronUp className="h-4 w-4 text-slate-500" />
+                    <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
                   ) : (
-                    <ChevronDown className="h-4 w-4 text-slate-500" />
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
                   )}
                 </button>
 
                 {isExpanded && (
-                  <div className="mr-2 mb-2">
+                  <div className="mr-2 mb-1">
                     {category.templates.map((template) => (
                       <button
                         key={template.id}
                         onClick={() => handleSelect(template)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 mr-2 rounded-lg text-sm text-slate-300 hover:bg-white/10 hover:text-white transition-colors text-right"
+                        className="w-full flex items-center gap-2 px-3 py-2 mr-2 rounded-lg text-sm text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-700 dark:hover:text-slate-300 transition-colors text-right"
                         data-testid={`button-template-${template.id}`}
                       >
-                        <FileText className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                        <FileText className="h-3.5 w-3.5 text-slate-300 dark:text-slate-600 shrink-0" />
                         <span>{template.label}</span>
                       </button>
                     ))}
