@@ -40,7 +40,9 @@ server/
 - Mosaic color-coded tone buttons (7 pastel colors, no adjacent duplicates)
 - Searchable template sidebar (hamburger menu) with 4 categories: Work, Education, Events, Official
 - Template text injection (editable, not locked)
-- Navy blue header with centered branding
+- Header with logo background image and dark overlay, Hebrew-only title
+- PWA support (manifest.json, service worker, apple-touch-icon)
+- Download/Install modal in sidebar with iPhone & Android instructions
 - iOS-style segmented length control
 - Dark/light mode toggle
 - Copy to clipboard functionality
@@ -60,6 +62,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Header background image (logo.png), PWA setup, download/install modal in sidebar
 - 2026-02-17: Added Reply Mode toggle - rewrite vs reply with dynamic UI, purple glow, and separate AI prompt logic
 - 2026-02-17: Added searchable template sidebar with 4 categories (Work, Education, Events, Official)
 - 2026-02-17: UI redesign - navy header, iOS segmented controls, underline tabs, mosaic colors, gradient bg
