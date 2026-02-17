@@ -257,8 +257,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[] }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -329,8 +329,8 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
 
   const analyzeMutation = useMutation({
-    mutationFn: async ({ text, intent, style_examples }: { text: string; intent?: string; style_examples?: string[] }) => {
-      const res = await apiRequest("POST", "/api/analyze", { text, intent, style_examples });
+    mutationFn: async ({ text, intent, style_examples, mode }: { text: string; intent?: string; style_examples?: string[]; mode?: string }) => {
+      const res = await apiRequest("POST", "/api/analyze", { text, intent, style_examples, mode });
       return res.json();
     },
     onSuccess: (data: AnalysisResult) => {
@@ -347,13 +347,14 @@ export default function Home() {
 
   const handleAnalyze = () => {
     if (!inputText.trim()) {
-      toast({ title: "שימו לב", description: "הדביקו הודעה לפני הניתוח" });
+      toast({ title: "שימו לב", description: appMode === "reply" ? "הדביקו הודעה לפני הניתוח" : "כתבו טקסט לפני הניתוח" });
       return;
     }
     analyzeMutation.mutate({
       text: inputText,
-      intent: replyIntent || undefined,
+      intent: appMode === "reply" ? (replyIntent || undefined) : undefined,
       style_examples: styleExamples.length > 0 ? styleExamples : undefined,
+      mode: appMode,
     });
   };
 
@@ -415,7 +416,10 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined });
+    if (appMode === "rewrite" && inputText.trim()) {
+      analyzeMutation.mutate({ text: inputText, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: "rewrite" });
+    }
   };
 
   const handleEnhance = () => {
@@ -576,8 +580,7 @@ export default function Home() {
                 />
               </div>
             )}
-            {appMode === "reply" && (
-              <div className="px-5 pb-2" dir="rtl">
+            <div className="px-5 pb-2" dir="rtl">
                 <button
                   onClick={() => setShowStyleSync(!showStyleSync)}
                   className="flex items-center gap-1.5 text-sm font-medium text-teal-600 dark:text-teal-400 transition-colors"
@@ -632,7 +635,6 @@ export default function Home() {
                   </div>
                 )}
               </div>
-            )}
             <div className="flex items-center justify-between gap-2 flex-wrap border-t px-5 py-3">
               <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
@@ -649,8 +651,7 @@ export default function Home() {
                     נקה
                   </Button>
                 </div>
-                {appMode === "reply" && (
-                  <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
+                <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
                     <button
                       onClick={handleAnalyze}
                       disabled={analyzeMutation.isPending}
@@ -662,10 +663,9 @@ export default function Home() {
                       ) : (
                         <Eye className="h-4 w-4" />
                       )}
-                      נתח הודעה
+                      {appMode === "reply" ? "נתח הודעה" : "נתח טקסט"}
                     </button>
                   </div>
-                )}
                 <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
                   <button
                     onClick={handleEnhance}
@@ -685,13 +685,13 @@ export default function Home() {
             </div>
           </Card>
 
-          {appMode === "reply" && analysisResult && (
+          {analysisResult && (
             <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300" dir="rtl" data-testid="analysis-results">
               <Card className="overflow-visible shadow-md border-teal-200 dark:border-teal-700/40">
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <Eye className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-                    <h3 className="font-bold text-base">ניתוח אינטליגנציה חברתית</h3>
+                    <h3 className="font-bold text-base">{appMode === "reply" ? "ניתוח אינטליגנציה חברתית" : "ניתוח הטקסט שלך"}</h3>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -704,7 +704,7 @@ export default function Home() {
                   </div>
 
                   <div className="rounded-lg bg-teal-50/50 dark:bg-teal-900/20 p-4 mb-4">
-                    <h4 className="text-sm font-semibold text-muted-foreground mb-1">מה באמת אומרים לך:</h4>
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-1">{appMode === "reply" ? "מה באמת אומרים לך:" : "מה הטקסט שלך באמת משדר:"}</h4>
                     <p className="text-sm leading-relaxed" data-testid="text-subtext-analysis">{analysisResult.subtext_analysis}</p>
                   </div>
 
@@ -737,7 +737,7 @@ export default function Home() {
                   </div>
 
                   <div>
-                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">אפשרויות תגובה:</h4>
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">{appMode === "reply" ? "אפשרויות תגובה:" : "גרסאות משופרות:"}</h4>
                     <div className="space-y-3" data-testid="reply-options">
                       {analysisResult.reply_options.map((option, idx) => (
                         <div key={idx} className="rounded-lg border p-4 hover-elevate cursor-pointer transition-all" onClick={() => handleUseReplyOption(option.text)} data-testid={`reply-option-${idx}`}>
@@ -749,7 +749,7 @@ export default function Home() {
                                 {copiedReplyIdx === idx ? "הועתק" : "העתק"}
                               </Button>
                               <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleUseReplyOption(option.text); }} data-testid={`button-use-reply-${idx}`}>
-                                השתמש בתגובה
+                                {appMode === "reply" ? "השתמש בתגובה" : "השתמש בגרסה"}
                               </Button>
                             </div>
                           </div>

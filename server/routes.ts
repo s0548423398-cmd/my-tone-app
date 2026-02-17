@@ -100,7 +100,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -118,6 +118,10 @@ export async function registerRoutes(
       const audienceInstruction = audience && audienceInstructions[audience] ? `\n- ${audienceInstructions[audience]}` : "";
       const personaInstruction = persona && personaInstructions[persona] ? `\n- ${personaInstructions[persona]}` : "";
       const genderInstruction = gender && genderInstructions[gender] ? `\n- חובה: ${genderInstructions[gender]}` : "";
+
+      const styleInstruction = Array.isArray(style_examples) && style_examples.length > 0
+        ? `\n- התאם את סגנון הכתיבה לסגנון האישי של המשתמש. הנה דוגמאות מהודעות שהוא כתב בעבר:\n${style_examples.map((ex: string, i: number) => `  ${i + 1}. "${ex}"`).join("\n")}\n  חקה את אורך המשפטים, הביטויים האופייניים ורמת הפורמליות שלו.`
+        : "";
 
       const isReplyMode = mode === "reply";
       const tonePrompt = tonePrompts[toneId];
@@ -137,7 +141,7 @@ export async function registerRoutes(
 - צור תשובה טבעית ואנושית שנשמעת כמו בן אדם אמיתי, לא כמו רובוט
 - התשובה צריכה להיות בטון שנבחר
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}`;
 
         userContent = intent && intent.trim().length > 0
           ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
@@ -148,7 +152,7 @@ export async function registerRoutes(
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }
@@ -191,7 +195,7 @@ export async function registerRoutes(
 
   app.post("/api/analyze", async (req, res) => {
     try {
-      const { text, intent, style_examples } = req.body;
+      const { text, intent, style_examples, mode = "reply" } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין הודעה לניתוח" });
@@ -205,11 +209,33 @@ export async function registerRoutes(
         ? `\n\nדוגמאות מסגנון הכתיבה של המשתמש (התאם את התגובות לסגנון זה):\n${style_examples.map((ex: string, i: number) => `${i + 1}. "${ex}"`).join("\n")}`
         : "";
 
-      const systemPrompt = `אתה מנוע אינטליגנציה חברתית מומחה. כשמשתמש נותן לך הודעה שקיבל, עליך לנתח אותה ולהחזיר תשובה במבנה JSON בלבד.
+      const isRewriteMode = mode === "rewrite";
+
+      const contextDescription = isRewriteMode
+        ? "כשמשתמש נותן לך טקסט שהוא כתב בעצמו (טיוטה), עליך לנתח מה הטקסט משדר ולהציע גרסאות משופרות"
+        : "כשמשתמש נותן לך הודעה שקיבל, עליך לנתח אותה ולהחזיר תשובה";
+
+      const subtextDescription = isRewriteMode
+        ? "הסבר מה הטקסט של המשתמש משדר - האם הוא נשמע אגרסיבי, חלש, מקצועי מדי, או לא ברור? תן משוב ישיר"
+        : "הסבר את המשמעות הנסתרת, הטון או הכוונה האמיתית של ההודעה";
+
+      const replyDescription = isRewriteMode
+        ? "גרסאות משופרות של הטקסט בסגנונות שונים"
+        : "אפשרויות תגובה מגוונות";
+
+      const replyLabels = isRewriteMode
+        ? `הראשונה בסגנון "ידידותי" (label: "גרסה ידידותית"), השנייה בסגנון "ישיר" (label: "גרסה ישירה"), והשלישית בסגנון "מקצועי" (label: "גרסה מקצועית")`
+        : `הראשונה בסגנון "ידידותי" (label: "הדרך הידידותית"), השנייה בסגנון "ישיר" (label: "הדרך הישירה"), והשלישית בסגנון "מקצועי" (label: "הדרך המקצועית")`;
+
+      const whyDescription = isRewriteMode
+        ? "הסבר למה הגרסה הזו טובה יותר מהמקור"
+        : "הסבר למה כדאי להשתמש בתגובה הזו";
+
+      const systemPrompt = `אתה מנוע אינטליגנציה חברתית מומחה. ${contextDescription} במבנה JSON בלבד.
 
 המבנה הנדרש:
 {
-  "subtext_analysis": "הסבר את המשמעות הנסתרת, הטון או הכוונה האמיתית של ההודעה",
+  "subtext_analysis": "${subtextDescription}",
   "vibe_scores": {
     "aggression": מספר בין 0 ל-10,
     "warmth": מספר בין 0 ל-10,
@@ -217,9 +243,9 @@ export async function registerRoutes(
   },
   "reply_options": [
     {
-      "label": "שם קצר לסגנון התגובה",
-      "text": "הטקסט של התגובה המוצעת",
-      "why_use_this": "הסבר למה כדאי להשתמש בתגובה הזו"
+      "label": "שם קצר לסגנון",
+      "text": "הטקסט המוצע",
+      "why_use_this": "${whyDescription}"
     }
   ]
 }
@@ -227,14 +253,15 @@ export async function registerRoutes(
 כללים:
 - כתוב אך ורק בעברית
 - החזר JSON תקין בלבד, ללא טקסט נוסף מחוץ ל-JSON
-- תן בדיוק 3 אפשרויות תגובה: הראשונה בסגנון "ידידותי" (label: "הדרך הידידותית"), השנייה בסגנון "ישיר" (label: "הדרך הישירה"), והשלישית בסגנון "מקצועי" (label: "הדרך המקצועית")
+- תן בדיוק 3 ${replyDescription}: ${replyLabels}
 - הציעי אפשרויות מעשיות שבן אדם אמיתי היה שולח
 - ציוני ה-vibe חייבים להיות מספרים שלמים בין 0 ל-10
-- הניתוח צריך להיות חד, ישיר ותובנתי${style_examples && style_examples.length > 0 ? "\n- כשיש דוגמאות סגנון של המשתמש, התאם את התגובות המוצעות לסגנון הכתיבה שלו - אורך משפטים, ביטויים אופייניים, ורמת פורמליות" : ""}`;
+- הניתוח צריך להיות חד, ישיר ותובנתי${style_examples && style_examples.length > 0 ? "\n- כשיש דוגמאות סגנון של המשתמש, התאם את התגובות/הגרסאות המוצעות לסגנון הכתיבה שלו - אורך משפטים, ביטויים אופייניים, ורמת פורמליות" : ""}`;
 
-      const userContent = `נתח את ההודעה הבאה והצע תגובות:
+      const inputLabel = isRewriteMode ? "הטקסט שהמשתמש כתב (הטיוטה שלו)" : "ההודעה שהתקבלה";
+      const userContent = `נתח את הטקסט הבא${isRewriteMode ? " והצע גרסאות משופרות" : " והצע תגובות"}:
 
-ההודעה שהתקבלה:
+${inputLabel}:
 ${text}${intentContext}${styleReference}`;
 
       const message = await anthropic.messages.create({
