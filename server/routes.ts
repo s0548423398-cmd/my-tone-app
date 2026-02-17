@@ -55,13 +55,19 @@ const lengthInstructions: Record<string, string> = {
   detailed: "הרחב את הטקסט עם פרטים נוספים, דוגמאות והסברים. כתוב גרסה מפורטת ומעמיקה יותר.",
 };
 
+const audienceInstructions: Record<string, string> = {
+  casual: "קהל היעד הוא חברים או בני משפחה. השתמש בשפה חמה, לא פורמלית, קרובה וידידותית. מותר סלנג קל.",
+  professional: "קהל היעד הוא מנהל, קולגה, או גורם מקצועי. השתמש בשפה מקצועית, מכובדת ומנומסת אך לא נוקשה.",
+  formal: "קהל היעד הוא רשויות, אנשים זרים, או גורמים רשמיים. השתמש בשפה רשמית, פורמלית ומכובדת מאוד.",
+};
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal" } = req.body;
+      const { text, toneId, length = "normal", audience } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -76,17 +82,17 @@ export async function registerRoutes(
       }
 
       const lengthInstruction = lengthInstructions[length] || lengthInstructions.normal;
+      const audienceInstruction = audience && audienceInstructions[audience] ? `\n- ${audienceInstructions[audience]}` : "";
 
       const systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשכתב טקסטים בטונים שונים.
 כללים:
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}`;
+- ${lengthInstruction}${audienceInstruction}`;
 
       const tonePrompt = tonePrompts[toneId];
 
-      // Using claude-sonnet-4-20250514 (latest model per Anthropic integration)
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 2048,
@@ -120,6 +126,55 @@ export async function registerRoutes(
         return res.status(503).json({ message: "שירות ה-AI עמוס כרגע. נסו שוב בעוד כמה שניות." });
       }
       return res.status(500).json({ message: "אירעה שגיאה בעיבוד הטקסט. נסו שוב." });
+    }
+  });
+
+  app.post("/api/enhance", async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין טקסט" });
+      }
+
+      if (text.length > 5000) {
+        return res.status(400).json({ message: "הטקסט ארוך מדי (מקסימום 5000 תווים)" });
+      }
+
+      const systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשדרג טקסטים.
+כללים:
+- כתוב אך ורק בעברית
+- תקן שגיאות דקדוק, כתיב ופיסוק
+- שפר את הזרימה והקריאות של הטקסט
+- השתמש באוצר מילים עשיר ומקצועי יותר
+- שמור על הטון, הסגנון והכוונה המקורית של הכותב - אל תשנה אותם
+- שמור על אורך דומה לטקסט המקורי
+- החזר רק את הטקסט המשודרג, ללא הסברים או הערות`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [
+          {
+            role: "user",
+            content: `שדרג את הטקסט הבא - תקן דקדוק, שפר זרימה, והשתמש באוצר מילים מקצועי יותר. שמור על הטון והכוונה המקורית:\n\n${text}`,
+          },
+        ],
+      });
+
+      const enhancedText = message.content[0].type === "text" ? message.content[0].text : "";
+
+      return res.json({ enhancedText });
+    } catch (error: any) {
+      console.error("Enhance error:", error?.status, error?.message || error);
+      if (error?.status === 401 || error?.message?.includes("401")) {
+        return res.status(500).json({ message: "מפתח API לא תקין." });
+      }
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בשדרוג הטקסט. נסו שוב." });
     }
   });
 

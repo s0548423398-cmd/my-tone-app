@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
@@ -17,7 +17,8 @@ import {
   Eraser, FlaskConical, Building2, Headphones, UserCheck,
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
-  Smartphone, Swords, Theater, Menu,
+  Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
+  Users, UserCog, Building,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -31,6 +32,7 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 type LengthOption = "short" | "normal" | "detailed";
+type AudienceOption = "casual" | "professional" | "formal";
 
 const lengthOptions: { value: LengthOption; label: string }[] = [
   { value: "short", label: "קצר" },
@@ -38,19 +40,73 @@ const lengthOptions: { value: LengthOption; label: string }[] = [
   { value: "detailed", label: "מפורט" },
 ];
 
+const audienceOptions: { value: AudienceOption; label: string; icon: LucideIcon }[] = [
+  { value: "casual", label: "חבר/משפחה", icon: Users },
+  { value: "professional", label: "בוס/קולגה", icon: UserCog },
+  { value: "formal", label: "רשויות/זרים", icon: Building },
+];
+
 const tabOrder: ToneTab[] = ["professional", "creative", "personal", "social"];
+
+interface HistoryEntry {
+  id: string;
+  text: string;
+  toneLabel: string;
+  timestamp: number;
+}
+
+function loadHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem("rewrite-history");
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(entries: HistoryEntry[]) {
+  localStorage.setItem("rewrite-history", JSON.stringify(entries.slice(0, 5)));
+}
 
 export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
   const [selectedTone, setSelectedTone] = useState<string | null>(null);
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
+  const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  const [showResult, setShowResult] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (outputText) {
+      setShowResult(false);
+      const t = requestAnimationFrame(() => setShowResult(true));
+      return () => cancelAnimationFrame(t);
+    }
+  }, [outputText]);
+
+  const addToHistory = (text: string, toneLabel: string) => {
+    const entry: HistoryEntry = {
+      id: Date.now().toString(),
+      text,
+      toneLabel,
+      timestamp: Date.now(),
+    };
+    const updated = [entry, ...history].slice(0, 5);
+    setHistory(updated);
+    saveHistory(updated);
+  };
+
+  const clearHistory = () => {
+    setHistory([]);
+    localStorage.removeItem("rewrite-history");
+  };
 
   const handleTemplateSelect = (text: string) => {
     setInputText(text);
@@ -63,12 +119,14 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length }: { text: string; toneId: string; length: LengthOption }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length });
+    mutationFn: async ({ text, toneId, length, audience }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
       setOutputText(data.rewrittenText);
+      const tone = tones.find((t) => t.id === selectedTone);
+      addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
       setTimeout(() => {
         outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 100);
@@ -77,6 +135,24 @@ export default function Home() {
       toast({
         title: "שגיאה",
         description: error.message || "אירעה שגיאה בעיבוד הטקסט",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const enhanceMutation = useMutation({
+    mutationFn: async ({ text }: { text: string }) => {
+      const res = await apiRequest("POST", "/api/enhance", { text });
+      return res.json();
+    },
+    onSuccess: (data: { enhancedText: string }) => {
+      setInputText(data.enhancedText);
+      toast({ title: "הטקסט שודרג!", description: "הדקדוק, הזרימה ואוצר המילים שופרו" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה",
+        description: error.message || "אירעה שגיאה בשדרוג הטקסט",
         variant: "destructive",
       });
     },
@@ -91,12 +167,23 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience });
   };
 
-  const handleCopy = async () => {
+  const handleEnhance = () => {
+    if (!inputText.trim()) {
+      toast({
+        title: "שימו לב",
+        description: "אנא הכניסו טקסט לפני השדרוג",
+      });
+      return;
+    }
+    enhanceMutation.mutate({ text: inputText });
+  };
+
+  const handleCopy = async (text?: string) => {
     try {
-      await navigator.clipboard.writeText(outputText);
+      await navigator.clipboard.writeText(text || outputText);
       setCopied(true);
       toast({ title: "הועתק!", description: "הטקסט הועתק ללוח" });
       setTimeout(() => setCopied(false), 2000);
@@ -111,7 +198,16 @@ export default function Home() {
     setSelectedTone(null);
   };
 
+  const handleReuse = (text: string) => {
+    setInputText(text);
+    setOutputText("");
+    setSelectedTone(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const tonesForTab = (tab: ToneTab) => tones.filter((t) => t.tab === tab);
+
+  const isAnyLoading = rewriteMutation.isPending || enhanceMutation.isPending;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
@@ -171,19 +267,65 @@ export default function Home() {
               <span className="text-xs text-muted-foreground" data-testid="text-char-count">
                 {inputText.length > 0 ? `${inputText.length} תווים` : ""}
               </span>
-              <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleClear}
-                  data-testid="button-clear"
-                >
-                  <Eraser className="h-4 w-4 ml-1.5" />
-                  נקה
-                </Button>
+              <div className="flex items-center gap-2">
+                <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClear}
+                    data-testid="button-clear"
+                  >
+                    <Eraser className="h-4 w-4 ml-1.5" />
+                    נקה
+                  </Button>
+                </div>
+                <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
+                  <button
+                    onClick={handleEnhance}
+                    disabled={enhanceMutation.isPending}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg text-white bg-gradient-to-l from-purple-600 to-violet-500 hover:from-purple-700 hover:to-violet-600 shadow-md transition-all disabled:opacity-60 animate-magic-pulse"
+                    data-testid="button-enhance"
+                  >
+                    {enhanceMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    שדרג לי את הטקסט
+                  </button>
+                </div>
               </div>
             </div>
           </Card>
+        </section>
+
+        <section className="mb-6">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            קהל יעד
+          </h2>
+          <div className="flex justify-center" data-testid="control-audience">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
+              {audienceOptions.map((opt) => {
+                const AudIcon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => setSelectedAudience(selectedAudience === opt.value ? null : opt.value)}
+                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
+                      selectedAudience === opt.value
+                        ? "bg-blue-600 text-white shadow-md"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                    data-testid={`button-audience-${opt.value}`}
+                  >
+                    <AudIcon className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{opt.label}</span>
+                    <span className="sm:hidden">{opt.label.split("/")[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         <section className="mb-8">
@@ -241,7 +383,7 @@ export default function Home() {
                           isSelected
                             ? "bg-blue-600 text-white border-blue-600 shadow-lg ring-2 ring-blue-400/30 scale-[1.02]"
                             : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder} hover:shadow-md hover:scale-[1.01]`
-                        } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
+                        } ${isAnyLoading && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
                         onClick={() => handleToneClick(tone)}
                         data-testid={`button-tone-${tone.id}`}
                         role="button"
@@ -278,7 +420,9 @@ export default function Home() {
 
         {(outputText || rewriteMutation.isPending) && (
           <section ref={outputRef} className="mb-10">
-            <Card className="overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700">
+            <Card className={`overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 transition-opacity duration-500 ${
+              showResult && !rewriteMutation.isPending ? "opacity-100" : rewriteMutation.isPending ? "opacity-100" : "opacity-0"
+            }`}>
               {rewriteMutation.isPending ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
                   <div className="relative">
@@ -314,7 +458,7 @@ export default function Home() {
                     <Button
                       variant="default"
                       size="sm"
-                      onClick={handleCopy}
+                      onClick={() => handleCopy()}
                       data-testid="button-copy"
                     >
                       {copied ? (
@@ -335,6 +479,61 @@ export default function Home() {
                 </div>
               )}
             </Card>
+          </section>
+        )}
+
+        {history.length > 0 && (
+          <section className="mb-10" data-testid="section-history">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm font-bold text-muted-foreground tracking-wide">
+                היסטוריה אחרונה
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearHistory}
+                className="text-muted-foreground"
+                data-testid="button-clear-history"
+              >
+                <Trash2 className="h-3.5 w-3.5 ml-1" />
+                נקה הכל
+              </Button>
+            </div>
+            <div className="space-y-2">
+              {history.map((entry) => (
+                <Card key={entry.id} className="overflow-visible" data-testid={`history-entry-${entry.id}`}>
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <div className="flex-1 min-w-0" dir="rtl">
+                      <p className="text-sm truncate text-foreground">
+                        {entry.text.slice(0, 80)}{entry.text.length > 80 ? "..." : ""}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {entry.toneLabel && `${entry.toneLabel} · `}
+                        {new Date(entry.timestamp).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleCopy(entry.text)}
+                        data-testid={`button-history-copy-${entry.id}`}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleReuse(entry.text)}
+                        data-testid={`button-history-reuse-${entry.id}`}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
           </section>
         )}
 
