@@ -1,13 +1,5 @@
 export type ToneTab = "professional" | "creative" | "personal" | "social";
 
-export type ToneColorCategory =
-  | "blue"
-  | "red"
-  | "orange"
-  | "pink"
-  | "green"
-  | "purple";
-
 export interface Tone {
   id: string;
   label: string;
@@ -15,7 +7,6 @@ export interface Tone {
   icon: string;
   prompt: string;
   tab: ToneTab;
-  colorCategory: ToneColorCategory;
 }
 
 export const tabLabels: Record<ToneTab, string> = {
@@ -25,56 +16,80 @@ export const tabLabels: Record<ToneTab, string> = {
   social: "חברתי",
 };
 
-export const colorStyles: Record<ToneColorCategory, { bg: string; border: string; text: string; darkBg: string; darkBorder: string; darkText: string }> = {
+export type MosaicColor = "blue" | "rose" | "amber" | "emerald" | "indigo" | "violet" | "pink";
+
+export const mosaicColors: MosaicColor[] = ["blue", "rose", "amber", "emerald", "indigo", "violet", "pink"];
+
+export const mosaicStyles: Record<MosaicColor, { bg: string; border: string; text: string; darkBg: string; darkBorder: string; darkText: string }> = {
   blue: {
     bg: "bg-blue-50",
     border: "border-blue-200",
     text: "text-blue-700",
     darkBg: "dark:bg-blue-950/40",
-    darkBorder: "dark:border-blue-800",
+    darkBorder: "dark:border-blue-700/50",
     darkText: "dark:text-blue-300",
   },
-  red: {
-    bg: "bg-red-50",
-    border: "border-red-200",
-    text: "text-red-700",
-    darkBg: "dark:bg-red-950/40",
-    darkBorder: "dark:border-red-800",
-    darkText: "dark:text-red-300",
+  rose: {
+    bg: "bg-rose-50",
+    border: "border-rose-200",
+    text: "text-rose-700",
+    darkBg: "dark:bg-rose-950/40",
+    darkBorder: "dark:border-rose-700/50",
+    darkText: "dark:text-rose-300",
   },
-  orange: {
-    bg: "bg-orange-50",
-    border: "border-orange-200",
-    text: "text-orange-700",
-    darkBg: "dark:bg-orange-950/40",
-    darkBorder: "dark:border-orange-800",
-    darkText: "dark:text-orange-300",
+  amber: {
+    bg: "bg-amber-50",
+    border: "border-amber-200",
+    text: "text-amber-700",
+    darkBg: "dark:bg-amber-950/40",
+    darkBorder: "dark:border-amber-700/50",
+    darkText: "dark:text-amber-300",
+  },
+  emerald: {
+    bg: "bg-emerald-50",
+    border: "border-emerald-200",
+    text: "text-emerald-700",
+    darkBg: "dark:bg-emerald-950/40",
+    darkBorder: "dark:border-emerald-700/50",
+    darkText: "dark:text-emerald-300",
+  },
+  indigo: {
+    bg: "bg-indigo-50",
+    border: "border-indigo-200",
+    text: "text-indigo-700",
+    darkBg: "dark:bg-indigo-950/40",
+    darkBorder: "dark:border-indigo-700/50",
+    darkText: "dark:text-indigo-300",
+  },
+  violet: {
+    bg: "bg-violet-50",
+    border: "border-violet-200",
+    text: "text-violet-700",
+    darkBg: "dark:bg-violet-950/40",
+    darkBorder: "dark:border-violet-700/50",
+    darkText: "dark:text-violet-300",
   },
   pink: {
     bg: "bg-pink-50",
     border: "border-pink-200",
     text: "text-pink-700",
     darkBg: "dark:bg-pink-950/40",
-    darkBorder: "dark:border-pink-800",
+    darkBorder: "dark:border-pink-700/50",
     darkText: "dark:text-pink-300",
   },
-  green: {
-    bg: "bg-green-50",
-    border: "border-green-200",
-    text: "text-green-700",
-    darkBg: "dark:bg-green-950/40",
-    darkBorder: "dark:border-green-800",
-    darkText: "dark:text-green-300",
-  },
-  purple: {
-    bg: "bg-purple-50",
-    border: "border-purple-200",
-    text: "text-purple-700",
-    darkBg: "dark:bg-purple-950/40",
-    darkBorder: "dark:border-purple-800",
-    darkText: "dark:text-purple-300",
-  },
 };
+
+const tabMosaicPatterns: Record<ToneTab, number[]> = {
+  professional: [0, 1, 2, 3, 4, 5, 6, 0, 1, 2],
+  creative:     [3, 4, 5, 6, 0, 1, 2, 3, 4, 5],
+  personal:     [6, 0, 1, 2, 3, 4, 5, 6, 0, 1],
+  social:       [2, 5, 0, 4, 6, 1, 3, 5, 0, 6],
+};
+
+export function getMosaicColor(tab: ToneTab, index: number): MosaicColor {
+  const pattern = tabMosaicPatterns[tab];
+  return mosaicColors[pattern[index % pattern.length]];
+}
 
 export const tones: Tone[] = [
   // === PROFESSIONAL TAB ===
@@ -85,7 +100,6 @@ export const tones: Tone[] = [
     icon: "Briefcase",
     prompt: "שכתב את הטקסט הבא בטון מקצועי ועסקי. השתמש בשפה פורמלית, מדויקת ומכובדת המתאימה לסביבה עסקית.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "formal",
@@ -94,7 +108,6 @@ export const tones: Tone[] = [
     icon: "GraduationCap",
     prompt: "שכתב את הטקסט הבא בטון רציני ופורמלי. השתמש בשפה מכובדת, מדויקת וחגיגית.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "academic",
@@ -103,7 +116,6 @@ export const tones: Tone[] = [
     icon: "BookOpen",
     prompt: "שכתב את הטקסט הבא בשפה אקדמית גבוהה. השתמש במונחים מקצועיים, משפטים מורכבים וסגנון מדעי.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "diplomatic",
@@ -112,7 +124,6 @@ export const tones: Tone[] = [
     icon: "Scale",
     prompt: "שכתב את הטקסט הבא בטון דיפלומטי ופוליטי. היה מאוזן, זהיר ומכבד את כל הצדדים.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "elegant",
@@ -121,7 +132,6 @@ export const tones: Tone[] = [
     icon: "Gem",
     prompt: "שכתב את הטקסט הבא בטון אלגנטי ומכובד. השתמש בשפה מעודנת, מלוטשת ומכובדת.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "legal",
@@ -130,7 +140,6 @@ export const tones: Tone[] = [
     icon: "Gavel",
     prompt: "שכתב את הטקסט הבא בשפה משפטית מקצועית. השתמש במונחים משפטיים, ניסוח זהיר ומדויק, וסגנון רשמי המתאים למסמכים משפטיים.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "scientific",
@@ -139,7 +148,6 @@ export const tones: Tone[] = [
     icon: "FlaskConical",
     prompt: "שכתב את הטקסט הבא בשפה מדעית מדויקת. השתמש בטרמינולוגיה מדעית, ניסוח אובייקטיבי, והצגת עובדות בצורה שיטתית.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "corporate",
@@ -148,7 +156,6 @@ export const tones: Tone[] = [
     icon: "Building2",
     prompt: "שכתב את הטקסט הבא בשפה תאגידית-ארגונית. השתמש בז'רגון עסקי, ביטויים ניהוליים, וטון שמתאים לתקשורת פנים-ארגונית מקצועית.",
     tab: "professional",
-    colorCategory: "blue",
   },
   {
     id: "customer-support",
@@ -157,7 +164,6 @@ export const tones: Tone[] = [
     icon: "Headphones",
     prompt: "שכתב את הטקסט הבא בסגנון שירות לקוחות מקצועי. היה אדיב, סבלני, ממוקד פתרון, והצע עזרה בצורה חמה ומכבדת.",
     tab: "professional",
-    colorCategory: "green",
   },
   {
     id: "interview-prep",
@@ -166,7 +172,6 @@ export const tones: Tone[] = [
     icon: "UserCheck",
     prompt: "שכתב את הטקסט הבא כתשובה מקצועית לראיון עבודה. נסח בצורה ברורה, ביטחונית ומשכנעת, תוך הדגשת יכולות וניסיון.",
     tab: "professional",
-    colorCategory: "purple",
   },
 
   // === CREATIVE TAB ===
@@ -177,7 +182,6 @@ export const tones: Tone[] = [
     icon: "Laugh",
     prompt: "שכתב את הטקסט הבא בטון מצחיק והומוריסטי. הוסף הומור, משחקי מילים ונימה קלילה תוך שמירה על המסר.",
     tab: "creative",
-    colorCategory: "orange",
   },
   {
     id: "sarcastic",
@@ -186,7 +190,6 @@ export const tones: Tone[] = [
     icon: "Sparkles",
     prompt: "שכתב את הטקסט הבא בטון ציני ושנון. השתמש באירוניה, סרקזם חכם ומילים חדות.",
     tab: "creative",
-    colorCategory: "orange",
   },
   {
     id: "romantic",
@@ -195,7 +198,6 @@ export const tones: Tone[] = [
     icon: "Feather",
     prompt: "שכתב את הטקסט הבא בטון פיוטי ורומנטי. השתמש בדימויים, מטאפורות ושפה ציורית.",
     tab: "creative",
-    colorCategory: "pink",
   },
   {
     id: "storyteller",
@@ -204,7 +206,6 @@ export const tones: Tone[] = [
     icon: "BookText",
     prompt: "שכתב את הטקסט הבא בסגנון סיפורי מרתק. הפוך אותו לנרטיב עם פתיחה, אמצע וסוף, תוך שימוש בתיאורים חיים ודמויות.",
     tab: "creative",
-    colorCategory: "purple",
   },
   {
     id: "dramatic",
@@ -213,7 +214,6 @@ export const tones: Tone[] = [
     icon: "Theater",
     prompt: "שכתב את הטקסט הבא בטון דרמטי ותיאטרלי. הגזם בתיאורים, הוסף מתח ורגש, וכתוב כאילו זה מונולוג על הבמה.",
     tab: "creative",
-    colorCategory: "red",
   },
   {
     id: "biblical",
@@ -222,7 +222,6 @@ export const tones: Tone[] = [
     icon: "ScrollText",
     prompt: "שכתב את הטקסט הבא בעברית מקראית עתיקה. השתמש בלשון התנ\"ך, ניסוחים ארכאיים, ומבנה משפטים תנ\"כי.",
     tab: "creative",
-    colorCategory: "purple",
   },
   {
     id: "rhyming",
@@ -231,7 +230,6 @@ export const tones: Tone[] = [
     icon: "Music",
     prompt: "שכתב את הטקסט הבא בצורה מחורזת. צור חרוזים בעברית, קצב שירי, ומבנה של שיר או פזמון תוך שמירה על המסר.",
     tab: "creative",
-    colorCategory: "pink",
   },
   {
     id: "minimalist",
@@ -240,7 +238,6 @@ export const tones: Tone[] = [
     icon: "Minus",
     prompt: "שכתב את הטקסט הבא בסגנון מינימליסטי קיצוני. כל מילה חייבת להיות הכרחית. צור אפקט מקסימלי עם מינימום מילים.",
     tab: "creative",
-    colorCategory: "green",
   },
   {
     id: "news-reporter",
@@ -249,7 +246,6 @@ export const tones: Tone[] = [
     icon: "Newspaper",
     prompt: "שכתב את הטקסט הבא בסגנון דיווח חדשותי. כתוב בגוף שלישי, בצורה עובדתית ואובייקטיבית, עם כותרת וליד כמו בכתבה.",
     tab: "creative",
-    colorCategory: "blue",
   },
   {
     id: "philosophical",
@@ -258,7 +254,6 @@ export const tones: Tone[] = [
     icon: "Brain",
     prompt: "שכתב את הטקסט הבא בטון פילוסופי עמוק. הוסף שאלות קיומיות, הרהורים, ונקודת מבט רחבה על המשמעות העמוקה.",
     tab: "creative",
-    colorCategory: "purple",
   },
 
   // === PERSONAL TAB ===
@@ -269,7 +264,6 @@ export const tones: Tone[] = [
     icon: "Heart",
     prompt: "שכתב את הטקסט הבא בטון אמפתי ורגיש. הבע הבנה, חמלה ורגישות לרגשות הצד השני.",
     tab: "personal",
-    colorCategory: "pink",
   },
   {
     id: "apologetic",
@@ -278,7 +272,6 @@ export const tones: Tone[] = [
     icon: "HandHeart",
     prompt: "שכתב את הטקסט הבא בטון מתנצל. הבע חרטה, אחריות ורצון לתקן את המצב.",
     tab: "personal",
-    colorCategory: "pink",
   },
   {
     id: "assertive",
@@ -287,7 +280,6 @@ export const tones: Tone[] = [
     icon: "Shield",
     prompt: "שכתב את הטקסט הבא בטון אסרטיבי, ברור ותקיף אך מכבד. הטקסט צריך לבטא ביטחון עצמי ועמדה ברורה.",
     tab: "personal",
-    colorCategory: "red",
   },
   {
     id: "firm",
@@ -296,7 +288,6 @@ export const tones: Tone[] = [
     icon: "ShieldAlert",
     prompt: "שכתב את הטקסט הבא בטון תקיף וסמכותי. הטקסט צריך לשדר כוח, החלטיות ואי-סובלנות כלפי התנהגות לא ראויה.",
     tab: "personal",
-    colorCategory: "red",
   },
   {
     id: "motivational",
@@ -305,7 +296,6 @@ export const tones: Tone[] = [
     icon: "Rocket",
     prompt: "שכתב את הטקסט הבא בטון מעודד ומדרבן. הוסף אנרגיה חיובית, השראה ותחושת 'אפשר הכל'.",
     tab: "personal",
-    colorCategory: "purple",
   },
   {
     id: "vent-cleanup",
@@ -314,7 +304,6 @@ export const tones: Tone[] = [
     icon: "Wind",
     prompt: "קח את הטקסט הזועם הזה והפוך אותו לטקסט ענייני, מכובד ובונה. הסר את הכעס אבל שמור על המסר המרכזי.",
     tab: "personal",
-    colorCategory: "green",
   },
   {
     id: "coaching",
@@ -323,7 +312,6 @@ export const tones: Tone[] = [
     icon: "Compass",
     prompt: "שכתב את הטקסט הבא בסגנון מאמן אישי. שאל שאלות מכוונות, עודד חשיבה עצמאית, והצע כיווני פעולה מעצימים.",
     tab: "personal",
-    colorCategory: "purple",
   },
   {
     id: "spiritual",
@@ -332,7 +320,6 @@ export const tones: Tone[] = [
     icon: "Sunrise",
     prompt: "שכתב את הטקסט הבא בטון רוחני ומעורר השראה. הוסף עומק רגשי, חוכמה פנימית, ותחושת שלווה ומשמעות.",
     tab: "personal",
-    colorCategory: "purple",
   },
   {
     id: "skeptical",
@@ -341,7 +328,6 @@ export const tones: Tone[] = [
     icon: "SearchCheck",
     prompt: "שכתב את הטקסט הבא בטון ספקני וביקורתי. הטל ספק, שאל שאלות קשות, ודרוש הוכחות - אבל בצורה מכבדת.",
     tab: "personal",
-    colorCategory: "orange",
   },
   {
     id: "simplistic",
@@ -350,7 +336,6 @@ export const tones: Tone[] = [
     icon: "Baby",
     prompt: "שכתב את הטקסט הבא בשפה פשוטה מאוד. השתמש במילים קצרות, משפטים פשוטים ושפה שכולם יכולים להבין.",
     tab: "personal",
-    colorCategory: "green",
   },
 
   // === SOCIAL TAB ===
@@ -361,7 +346,6 @@ export const tones: Tone[] = [
     icon: "Coffee",
     prompt: "שכתב את הטקסט הבא בטון קליל ולא פורמלי. השתמש בסלנג ישראלי, שפה יומיומית ונימה חברית.",
     tab: "social",
-    colorCategory: "green",
   },
   {
     id: "persuasive",
@@ -370,7 +354,6 @@ export const tones: Tone[] = [
     icon: "Target",
     prompt: "שכתב את הטקסט הבא בטון משכנע ומכירתי. השתמש בטכניקות שכנוע, הדגש יתרונות וצור תחושת דחיפות.",
     tab: "social",
-    colorCategory: "orange",
   },
   {
     id: "flattering",
@@ -379,7 +362,6 @@ export const tones: Tone[] = [
     icon: "Crown",
     prompt: "שכתב את הטקסט הבא בטון מחמיא ומתחנף. הוסף מחמאות, הערכה מוגזמת והאדרה.",
     tab: "social",
-    colorCategory: "pink",
   },
   {
     id: "passive-aggressive",
@@ -388,7 +370,6 @@ export const tones: Tone[] = [
     icon: "Smile",
     prompt: "שכתב את הטקסט הבא בטון פסיבי-אגרסיבי. הסתר ביקורת מאחורי מילים נחמדות לכאורה, עם עוקץ סמוי.",
     tab: "social",
-    colorCategory: "orange",
   },
   {
     id: "succinct",
@@ -397,7 +378,6 @@ export const tones: Tone[] = [
     icon: "Minimize2",
     prompt: "שכתב את הטקסט הבא בצורה קצרה ותמציתית. לך ישר לעניין, ללא מילים מיותרות.",
     tab: "social",
-    colorCategory: "green",
   },
   {
     id: "sales-marketing",
@@ -406,7 +386,6 @@ export const tones: Tone[] = [
     icon: "Megaphone",
     prompt: "שכתב את הטקסט הבא בסגנון שיווקי ומכירתי מקצועי. השתמש בכותרות מושכות, קריאות לפעולה, והדגשת ערך ייחודי.",
     tab: "social",
-    colorCategory: "orange",
   },
   {
     id: "gen-z",
@@ -415,7 +394,6 @@ export const tones: Tone[] = [
     icon: "Zap",
     prompt: "שכתב את הטקסט הבא בסלנג של דור Z. השתמש בביטויים עכשוויים, קיצורים, ושפה צעירה ואינטרנטית בעברית.",
     tab: "social",
-    colorCategory: "green",
   },
   {
     id: "kids-friendly",
@@ -424,7 +402,6 @@ export const tones: Tone[] = [
     icon: "Star",
     prompt: "שכתב את הטקסט הבא בשפה מתאימה לילדים. השתמש במילים פשוטות, משפטים קצרים, ונימה חמה ומעודדת שילדים יבינו.",
     tab: "social",
-    colorCategory: "pink",
   },
   {
     id: "influencer",
@@ -433,7 +410,6 @@ export const tones: Tone[] = [
     icon: "Smartphone",
     prompt: "שכתב את הטקסט הבא בסגנון אינפלואנסר ברשתות חברתיות. כתוב בצורה אישית, מרגשת, עם קריאה למעורבות ושיתוף.",
     tab: "social",
-    colorCategory: "pink",
   },
   {
     id: "debating",
@@ -442,6 +418,5 @@ export const tones: Tone[] = [
     icon: "Swords",
     prompt: "שכתב את הטקסט הבא בסגנון דיבייט משכנע. בנה טיעונים חזקים, השתמש בראיות, הפרך טענות נגד, והצג עמדה ברורה.",
     tab: "social",
-    colorCategory: "red",
   },
 ];

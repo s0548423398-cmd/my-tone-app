@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { tones, colorStyles, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
+import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -101,21 +101,23 @@ export default function Home() {
   const tonesForTab = (tab: ToneTab) => tones.filter((t) => t.tab === tab);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-card/80 backdrop-blur-md shadow-sm">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+      <header className="sticky top-0 z-50 bg-[#1e293b] shadow-lg">
+        <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3.5 relative">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary">
-              <PenLine className="h-5 w-5 text-primary-foreground" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/15">
+              <PenLine className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold leading-tight" data-testid="text-app-title">
+              <h1 className="text-lg font-bold leading-tight text-white" data-testid="text-app-title">
                 במילים אחרות
               </h1>
-              <p className="text-xs leading-tight text-muted-foreground">In Other Words</p>
+              <p className="text-xs leading-tight text-slate-300">In Other Words</p>
             </div>
           </div>
-          <ThemeToggle />
+          <div className="absolute left-5 rtl:left-auto rtl:right-5 [&_button]:text-white [&_button]:hover:bg-white/10">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -155,22 +157,25 @@ export default function Home() {
           </Card>
         </section>
 
-        <section className="mb-6">
+        <section className="mb-8">
           <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
             אורך התוצאה
           </h2>
           <div className="flex justify-center" data-testid="control-length">
-            <div className="inline-flex rounded-md border bg-card p-1 gap-1">
+            <div className="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1 gap-0">
               {lengthOptions.map((opt) => (
-                <Button
+                <button
                   key={opt.value}
-                  variant={selectedLength === opt.value ? "default" : "ghost"}
-                  size="sm"
                   onClick={() => setSelectedLength(opt.value)}
+                  className={`px-6 py-2 text-sm font-semibold rounded-lg transition-all ${
+                    selectedLength === opt.value
+                      ? "bg-blue-600 text-white shadow-md"
+                      : "text-slate-600 dark:text-slate-300"
+                  }`}
                   data-testid={`button-length-${opt.value}`}
                 >
                   {opt.label}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
@@ -182,7 +187,7 @@ export default function Home() {
           </h2>
 
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ToneTab)} dir="rtl">
-            <TabsList className="grid w-full grid-cols-4 mb-5" data-testid="tabs-categories">
+            <TabsList className="flex w-full justify-center mb-6" data-testid="tabs-categories">
               {tabOrder.map((tab) => (
                 <TabsTrigger key={tab} value={tab} data-testid={`tab-${tab}`}>
                   {tabLabels[tab]}
@@ -192,20 +197,21 @@ export default function Home() {
 
             {tabOrder.map((tab) => (
               <TabsContent key={tab} value={tab}>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                  {tonesForTab(tab).map((tone) => {
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                  {tonesForTab(tab).map((tone, index) => {
                     const Icon = iconMap[tone.icon];
                     const isSelected = selectedTone === tone.id;
                     const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
-                    const colors = colorStyles[tone.colorCategory];
+                    const color = getMosaicColor(tab, index);
+                    const colors = mosaicStyles[color];
 
                     return (
-                      <Card
+                      <div
                         key={tone.id}
-                        className={`cursor-pointer !rounded-2xl p-3 flex flex-col items-center gap-2 text-center hover-elevate ${
+                        className={`cursor-pointer rounded-2xl border-2 p-4 flex flex-col items-center gap-2.5 text-center transition-all ${
                           isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-lg ring-2 ring-primary/30"
-                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder}`
+                            ? "bg-blue-600 text-white border-blue-600 shadow-lg ring-2 ring-blue-400/30 scale-[1.02]"
+                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder} hover:shadow-md hover:scale-[1.01]`
                         } ${rewriteMutation.isPending && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
                         onClick={() => handleToneClick(tone)}
                         data-testid={`button-tone-${tone.id}`}
@@ -219,20 +225,20 @@ export default function Home() {
                         }}
                       >
                         {isLoading ? (
-                          <Loader2 className="h-5 w-5 animate-spin" />
+                          <Loader2 className="h-6 w-6 animate-spin" />
                         ) : (
                           Icon && (
                             <Icon
-                              className={`h-5 w-5 ${
-                                isSelected ? "text-primary-foreground" : `${colors.text} ${colors.darkText}`
+                              className={`h-6 w-6 ${
+                                isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
                               }`}
                             />
                           )
                         )}
-                        <span className={`text-xs font-semibold leading-tight ${
-                          isSelected ? "" : `${colors.text} ${colors.darkText}`
+                        <span className={`text-sm font-semibold leading-tight ${
+                          isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
                         }`}>{tone.hebrewLabel}</span>
-                      </Card>
+                      </div>
                     );
                   })}
                 </div>
@@ -243,20 +249,17 @@ export default function Home() {
 
         {(outputText || rewriteMutation.isPending) && (
           <section ref={outputRef} className="mb-10">
-            <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
-              התוצאה החדשה שלך:
-            </h2>
-            <Card className="overflow-visible shadow-md bg-white dark:bg-card">
+            <Card className="overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700">
               {rewriteMutation.isPending ? (
                 <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
                   <div className="relative">
-                    <div className="h-12 w-12 rounded-full border-4 border-primary/20" />
-                    <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-primary" />
+                    <div className="h-12 w-12 rounded-full border-4 border-blue-200 dark:border-blue-800" />
+                    <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-blue-600" />
                   </div>
                   <p className="text-sm font-medium text-muted-foreground">משכתב את הטקסט...</p>
                 </div>
               ) : (
-                <div className="p-5">
+                <div className="p-6">
                   <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
                     {selectedTone && (
                       <div className="flex items-center gap-2" data-testid="text-selected-tone">
@@ -264,11 +267,14 @@ export default function Home() {
                           const tone = tones.find((t) => t.id === selectedTone);
                           if (!tone) return null;
                           const Icon = iconMap[tone.icon];
-                          const colors = colorStyles[tone.colorCategory];
+                          const tabTones = tonesForTab(tone.tab);
+                          const idx = tabTones.indexOf(tone);
+                          const color = getMosaicColor(tone.tab, idx);
+                          const cs = mosaicStyles[color];
                           return (
                             <>
-                              {Icon && <Icon className={`h-4 w-4 ${colors.text} ${colors.darkText}`} />}
-                              <span className={`text-xs font-bold ${colors.text} ${colors.darkText}`}>
+                              {Icon && <Icon className={`h-4 w-4 ${cs.text} ${cs.darkText}`} />}
+                              <span className={`text-sm font-bold ${cs.text} ${cs.darkText}`}>
                                 {tone.hebrewLabel}
                               </span>
                             </>
