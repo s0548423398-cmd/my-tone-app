@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { templateCategories, type Template } from "@/lib/templates";
 import {
   Briefcase, GraduationCap, PartyPopper, Landmark,
+  Heart, Home, Shield, Wallet, Stethoscope, Users, Share2,
   Search, X, ChevronDown, ChevronUp, FileText,
   type LucideIcon,
 } from "lucide-react";
@@ -11,6 +12,13 @@ const categoryIcons: Record<string, LucideIcon> = {
   GraduationCap,
   PartyPopper,
   Landmark,
+  Heart,
+  Home,
+  Shield,
+  Wallet,
+  Stethoscope,
+  Users,
+  Share2,
 };
 
 interface TemplateSidebarProps {
@@ -22,7 +30,7 @@ interface TemplateSidebarProps {
 export function TemplateSidebar({ open, onClose, onSelectTemplate }: TemplateSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(
-    Object.fromEntries(templateCategories.map((c) => [c.id, true]))
+    Object.fromEntries(templateCategories.map((c) => [c.id, false]))
   );
 
   useEffect(() => {
@@ -111,7 +119,8 @@ export function TemplateSidebar({ open, onClose, onSelectTemplate }: TemplateSid
 
           {filteredCategories.map((category) => {
             const Icon = categoryIcons[category.icon];
-            const isExpanded = expandedCategories[category.id] !== false;
+            const isSearching = searchQuery.trim().length > 0;
+            const isExpanded = isSearching || expandedCategories[category.id] === true;
 
             return (
               <div key={category.id} className="mb-1" data-testid={`category-${category.id}`}>
