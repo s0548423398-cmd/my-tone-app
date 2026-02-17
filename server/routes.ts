@@ -189,6 +189,86 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/analyze", async (req, res) => {
+    try {
+      const { text, intent } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין הודעה לניתוח" });
+      }
+
+      const intentContext = intent && typeof intent === "string" && intent.trim().length > 0
+        ? `\n\nכוונת המשתמש לתגובה: "${intent.trim()}"`
+        : "";
+
+      const systemPrompt = `אתה מנוע אינטליגנציה חברתית מומחה. כשמשתמש נותן לך הודעה שקיבל, עליך לנתח אותה ולהחזיר תשובה במבנה JSON בלבד.
+
+המבנה הנדרש:
+{
+  "subtext_analysis": "הסבר את המשמעות הנסתרת, הטון או הכוונה האמיתית של ההודעה",
+  "vibe_scores": {
+    "aggression": מספר בין 0 ל-10,
+    "warmth": מספר בין 0 ל-10,
+    "professionalism": מספר בין 0 ל-10
+  },
+  "reply_options": [
+    {
+      "label": "שם קצר לסגנון התגובה",
+      "text": "הטקסט של התגובה המוצעת",
+      "why_use_this": "הסבר למה כדאי להשתמש בתגובה הזו"
+    }
+  ]
+}
+
+כללים:
+- כתוב אך ורק בעברית
+- החזר JSON תקין בלבד, ללא טקסט נוסף מחוץ ל-JSON
+- תן בדיוק 3 אפשרויות תגובה מגוונות ב-reply_options
+- הציעי אפשרויות מעשיות שבן אדם אמיתי היה שולח
+- ציוני ה-vibe חייבים להיות מספרים שלמים בין 0 ל-10
+- הניתוח צריך להיות חד, ישיר ותובנתי`;
+
+      const userContent = `נתח את ההודעה הבאה והצע תגובות:
+
+ההודעה שהתקבלה:
+${text}${intentContext}`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [
+          {
+            role: "user",
+            content: userContent,
+          },
+        ],
+      });
+
+      const rawText = message.content[0].type === "text" ? message.content[0].text : "";
+
+      try {
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          return res.status(500).json({ message: "לא הצלחנו לנתח את ההודעה. נסו שוב." });
+        }
+        const analysis = JSON.parse(jsonMatch[0]);
+        return res.json(analysis);
+      } catch {
+        return res.status(500).json({ message: "שגיאה בעיבוד הניתוח. נסו שוב." });
+      }
+    } catch (error: any) {
+      console.error("Analyze error:", error?.status, error?.message || error);
+      if (error?.status === 401 || error?.message?.includes("401")) {
+        return res.status(500).json({ message: "מפתח API לא תקין." });
+      }
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בניתוח ההודעה. נסו שוב." });
+    }
+  });
+
   app.post("/api/refine", async (req, res) => {
     try {
       const { previousOutput, refinementRequest, toneId, persona = "general", gender = "neutral" } = req.body;

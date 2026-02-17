@@ -22,7 +22,7 @@ import {
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
-  Download, Link, X, SendHorizontal, Scissors, FileText, Plus,
+  Download, Link, X, SendHorizontal, Scissors, FileText, Plus, Eye,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -91,6 +91,20 @@ const audienceOptions: { value: AudienceOption; label: string; icon: LucideIcon 
 ];
 
 const tabOrder: ToneTab[] = ["professional", "creative", "personal", "social"];
+
+interface AnalysisResult {
+  subtext_analysis: string;
+  vibe_scores: {
+    aggression: number;
+    warmth: number;
+    professionalism: number;
+  };
+  reply_options: {
+    label: string;
+    text: string;
+    why_use_this: string;
+  }[];
+}
 
 interface HistoryEntry {
   id: string;
@@ -295,6 +309,42 @@ export default function Home() {
     },
   });
 
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+
+  const analyzeMutation = useMutation({
+    mutationFn: async ({ text, intent }: { text: string; intent?: string }) => {
+      const res = await apiRequest("POST", "/api/analyze", { text, intent });
+      return res.json();
+    },
+    onSuccess: (data: AnalysisResult) => {
+      setAnalysisResult(data);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה",
+        description: error.message || "אירעה שגיאה בניתוח ההודעה",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAnalyze = () => {
+    if (!inputText.trim()) {
+      toast({ title: "שימו לב", description: "הדביקו הודעה לפני הניתוח" });
+      return;
+    }
+    analyzeMutation.mutate({ text: inputText, intent: replyIntent || undefined });
+  };
+
+  const handleUseReplyOption = (text: string) => {
+    setOutputText(text);
+    const tone = tones.find((t) => t.id === selectedTone);
+    addToHistory(text, tone?.hebrewLabel || "ניתוח חברתי");
+    setTimeout(() => {
+      outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
+
   const handleQuickRefine = (instruction: string) => {
     if (!outputText.trim()) return;
     refineMutation.mutate({ previousOutput: outputText, refinementRequest: instruction });
@@ -343,6 +393,7 @@ export default function Home() {
     setInputText("");
     setOutputText("");
     setSelectedTone(null);
+    setAnalysisResult(null);
   };
 
   const handleReuse = (text: string) => {
@@ -401,7 +452,7 @@ export default function Home() {
           <div className="flex justify-center mb-5" data-testid="control-mode">
             <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
               <button
-                onClick={() => setAppMode("rewrite")}
+                onClick={() => { setAppMode("rewrite"); setAnalysisResult(null); }}
                 className={`flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${
                   appMode === "rewrite"
                     ? "bg-indigo-600 text-white shadow-md"
@@ -490,6 +541,23 @@ export default function Home() {
                     נקה
                   </Button>
                 </div>
+                {appMode === "reply" && (
+                  <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
+                    <button
+                      onClick={handleAnalyze}
+                      disabled={analyzeMutation.isPending}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg text-white bg-gradient-to-l from-teal-600 to-emerald-500 hover:from-teal-700 hover:to-emerald-600 shadow-md transition-all disabled:opacity-60"
+                      data-testid="button-analyze"
+                    >
+                      {analyzeMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                      נתח הודעה
+                    </button>
+                  </div>
+                )}
                 <div style={{ visibility: inputText.length > 0 ? "visible" : "hidden" }}>
                   <button
                     onClick={handleEnhance}
@@ -508,6 +576,75 @@ export default function Home() {
               </div>
             </div>
           </Card>
+
+          {appMode === "reply" && analysisResult && (
+            <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300" dir="rtl" data-testid="analysis-results">
+              <Card className="overflow-visible shadow-md border-teal-200 dark:border-teal-700/40">
+                <div className="p-5">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Eye className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                    <h3 className="font-bold text-base">ניתוח אינטליגנציה חברתית</h3>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="mr-auto"
+                      onClick={() => setAnalysisResult(null)}
+                      data-testid="button-close-analysis"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="rounded-lg bg-teal-50/50 dark:bg-teal-900/20 p-4 mb-4">
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-1">מה באמת אומרים לך:</h4>
+                    <p className="text-sm leading-relaxed" data-testid="text-subtext-analysis">{analysisResult.subtext_analysis}</p>
+                  </div>
+
+                  <div className="mb-4">
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">מד ויברציות:</h4>
+                    <div className="grid grid-cols-3 gap-3" data-testid="vibe-scores">
+                      {[
+                        { label: "אגרסיביות", key: "aggression" as const, color: "bg-red-500", bgColor: "bg-red-100 dark:bg-red-900/30" },
+                        { label: "חמימות", key: "warmth" as const, color: "bg-amber-500", bgColor: "bg-amber-100 dark:bg-amber-900/30" },
+                        { label: "מקצועיות", key: "professionalism" as const, color: "bg-blue-500", bgColor: "bg-blue-100 dark:bg-blue-900/30" },
+                      ].map((vibe) => (
+                        <div key={vibe.key} className={`rounded-lg p-3 text-center ${vibe.bgColor}`}>
+                          <div className="text-xs text-muted-foreground mb-1">{vibe.label}</div>
+                          <div className="text-2xl font-bold" data-testid={`text-vibe-${vibe.key}`}>
+                            {analysisResult.vibe_scores[vibe.key]}
+                          </div>
+                          <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${vibe.color} transition-all duration-500`}
+                              style={{ width: `${(analysisResult.vibe_scores[vibe.key] / 10) * 100}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">אפשרויות תגובה:</h4>
+                    <div className="space-y-3" data-testid="reply-options">
+                      {analysisResult.reply_options.map((option, idx) => (
+                        <div key={idx} className="rounded-lg border p-4 hover-elevate cursor-pointer transition-all" onClick={() => handleUseReplyOption(option.text)} data-testid={`reply-option-${idx}`}>
+                          <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                            <span className="font-semibold text-sm">{option.label}</span>
+                            <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleUseReplyOption(option.text); }} data-testid={`button-use-reply-${idx}`}>
+                              השתמש בתגובה
+                            </Button>
+                          </div>
+                          <p className="text-sm leading-relaxed mb-2">{option.text}</p>
+                          <p className="text-xs text-muted-foreground">{option.why_use_this}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
         </section>
 
         <section className="mb-6">

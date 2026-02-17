@@ -52,6 +52,7 @@ server/
 ## API Endpoints
 - `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string, gender?: "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female", intent?: string }` - Returns: `{ rewrittenText: string }`
 - `POST /api/refine` - Body: `{ previousOutput: string, refinementRequest: string, toneId?: string, persona?: string, gender?: string }` - Returns: `{ refinedText: string }`
+- `POST /api/analyze` - Body: `{ text: string, intent?: string }` - Returns: `{ subtext_analysis: string, vibe_scores: { aggression: number, warmth: number, professionalism: number }, reply_options: [{ label: string, text: string, why_use_this: string }] }`
 
 ## Environment
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
@@ -63,6 +64,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Social Intelligence Engine - /api/analyze endpoint with subtext analysis, vibe scores (aggression/warmth/professionalism), 3 reply options; teal-themed UI in reply mode with clickable reply options
 - 2026-02-17: Added Reply Intent field in reply mode - users can specify how they want to respond (e.g., "say no politely")
 - 2026-02-17: Added Quick Action refinement buttons (Shorten, Expand, Add Details) below output with /api/refine endpoint
 - 2026-02-17: Gender selection redesigned as dropdown with 9 options (including plural addressing), all control bars updated to pastel blue (#E3F2FD)
