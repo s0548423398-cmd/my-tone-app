@@ -1,0 +1,19 @@
+{
+  "name": "במילים אחרות",
+  "short_name": "במילים אחרות",
+  "description": "שכתבו את הטקסט שלכם ב-20 טונים שונים באמצעות בינה מלאכותית",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e293b",
+  "theme_color": "#4f46e5",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

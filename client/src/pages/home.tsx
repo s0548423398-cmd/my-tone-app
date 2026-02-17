@@ -220,8 +220,16 @@ export default function Home() {
         onSelectTemplate={handleTemplateSelect}
       />
 
-      <header className="sticky top-0 z-50 bg-[#1e293b] shadow-lg">
-        <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3 relative">
+      <header
+        className="sticky top-0 z-50 shadow-lg relative"
+        style={{
+          backgroundImage: `url(${logoImg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div className="absolute inset-0 bg-[#1e293b]/75" />
+        <div className="relative mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-5">
           <div className="absolute right-5 flex items-center gap-1">
             <button
               onClick={() => setSidebarOpen(true)}
@@ -231,17 +239,13 @@ export default function Home() {
               <Menu className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex items-center gap-3">
-            <img
-              src={logoImg}
-              alt="במילים אחרות"
-              className="h-[50px] w-auto object-contain"
-              data-testid="img-logo"
-            />
-            <h1 className="text-lg font-bold leading-tight text-white" data-testid="text-app-title">
-              במילים אחרות
-            </h1>
-          </div>
+          <h1
+            className="text-2xl font-extrabold text-white drop-shadow-lg"
+            style={{ textShadow: "0 2px 8px rgba(0,0,0,0.5)" }}
+            data-testid="text-app-title"
+          >
+            במילים אחרות
+          </h1>
           <div className="absolute left-5 [&_button]:text-white [&_button]:hover:bg-white/10">
             <ThemeToggle />
           </div>
