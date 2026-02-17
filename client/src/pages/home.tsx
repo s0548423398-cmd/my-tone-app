@@ -115,6 +115,7 @@ export default function Home() {
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showFloatingInstall, setShowFloatingInstall] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -130,6 +131,19 @@ export default function Home() {
     return () => window.removeEventListener("beforeinstallprompt", handler as EventListener);
   }, []);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const scrollHeight = document.documentElement.scrollHeight;
+      const clientHeight = document.documentElement.clientHeight;
+      const nearBottom = scrollTop + clientHeight >= scrollHeight - 200;
+      setShowFloatingInstall(nearBottom);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   const handleNativeInstall = useCallback(async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
@@ -137,6 +151,21 @@ export default function Home() {
     setDeferredPrompt(null);
     setShowInstallModal(false);
   }, [deferredPrompt]);
+
+  const handleShareForInstall = useCallback(async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "במילים אחרות", url: appUrl });
+      } catch {}
+    } else {
+      try {
+        await navigator.clipboard.writeText(appUrl);
+        setUrlCopied(true);
+        setTimeout(() => setUrlCopied(false), 2000);
+        toast({ title: "הקישור הועתק", description: "שלחו אותו למכשיר שלכם" });
+      } catch {}
+    }
+  }, [appUrl, toast]);
 
   const handleCopyUrl = useCallback(async () => {
     try {
@@ -692,7 +721,9 @@ export default function Home() {
 
       <button
         onClick={() => setShowInstallModal(true)}
-        className="fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-lg transition-transform hover:scale-[1.03] active:scale-[0.98]"
+        className={`fixed bottom-6 left-6 z-40 flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-lg transition-all duration-300 hover:scale-[1.03] active:scale-[0.98] ${
+          showFloatingInstall ? "translate-y-0 opacity-100" : "translate-y-16 opacity-0 pointer-events-none"
+        }`}
         data-testid="button-install-floating"
       >
         <Download className="h-5 w-5" />
@@ -707,13 +738,13 @@ export default function Home() {
             data-testid="overlay-install-modal"
           />
           <div
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[90] w-[360px] max-w-[92vw] bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6"
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[90] w-[380px] max-w-[92vw] bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6"
             dir="rtl"
             data-testid="modal-install"
           >
             <div className="flex items-center justify-between gap-2 mb-5">
               <h3 className="text-lg font-bold text-foreground">
-                הורידו את האפליקציה למסך הבית
+                התקינו את האפליקציה
               </h3>
               <button
                 onClick={() => setShowInstallModal(false)}
@@ -725,41 +756,55 @@ export default function Home() {
             </div>
 
             <div className="space-y-3">
-              {deferredPrompt && (
+              {deferredPrompt ? (
                 <button
                   onClick={handleNativeInstall}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold transition-colors hover-elevate active-elevate-2"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-indigo-600 text-white text-sm font-bold transition-colors hover-elevate active-elevate-2"
                   data-testid="button-native-install"
                 >
                   <Download className="h-5 w-5" />
-                  התקן עכשיו
+                  התקינו עכשיו
                 </button>
+              ) : (
+                <>
+                  <button
+                    onClick={handleShareForInstall}
+                    className="w-full flex items-center gap-3 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-right transition-colors hover-elevate active-elevate-2"
+                    data-testid="button-install-iphone"
+                  >
+                    <div className="shrink-0 w-10 h-10 rounded-lg bg-blue-500 flex items-center justify-center">
+                      <Smartphone className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-foreground">iPhone / iPad</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        לחצו כאן לשיתוף ← בחרו &lrm;"הוספה למסך הבית"
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={handleShareForInstall}
+                    className="w-full flex items-center gap-3 p-3.5 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-right transition-colors hover-elevate active-elevate-2"
+                    data-testid="button-install-android"
+                  >
+                    <div className="shrink-0 w-10 h-10 rounded-lg bg-green-500 flex items-center justify-center">
+                      <Smartphone className="h-5 w-5 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-foreground">Android</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        לחצו כאן לשיתוף ← בחרו &lrm;"התקן אפליקציה"
+                      </p>
+                    </div>
+                  </button>
+                </>
               )}
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-                <Smartphone className="h-5 w-5 text-blue-500 mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm font-bold text-foreground mb-1">iPhone / iPad</p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    לחצו על כפתור השיתוף (ריבוע עם חץ) ואז על &lrm;"הוספה למסך הבית"
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
-                <Smartphone className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm font-bold text-foreground mb-1">Android</p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    לחצו על התקן או על 3 הנקודות ואז &lrm;"התקן אפליקציה"
-                  </p>
-                </div>
-              </div>
 
               <div className="pt-3 border-t border-slate-200 dark:border-slate-600">
                 <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1.5">
                   <Link className="h-3.5 w-3.5" />
-                  קישור לאפליקציה:
+                  או העתיקו את הקישור:
                 </p>
                 <div className="flex items-center gap-2">
                   <div
