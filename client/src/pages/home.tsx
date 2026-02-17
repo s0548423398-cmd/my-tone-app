@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { TemplateSidebar } from "@/components/template-sidebar";
 import {
   Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel,
   Sparkles, Minimize2, Crown, Feather, Coffee, BookOpen,
@@ -16,7 +17,7 @@ import {
   Eraser, FlaskConical, Building2, Headphones, UserCheck,
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
-  Smartphone, Swords, Theater,
+  Smartphone, Swords, Theater, Menu,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -46,8 +47,20 @@ export default function Home() {
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
+
+  const handleTemplateSelect = (text: string) => {
+    setInputText(text);
+    setOutputText("");
+    setSelectedTone(null);
+    setTimeout(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
 
   const rewriteMutation = useMutation({
     mutationFn: async ({ text, toneId, length }: { text: string; toneId: string; length: LengthOption }) => {
@@ -102,8 +115,23 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+      <TemplateSidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onSelectTemplate={handleTemplateSelect}
+      />
+
       <header className="sticky top-0 z-50 bg-[#1e293b] shadow-lg">
         <div className="mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-3.5 relative">
+          <div className="absolute right-5 flex items-center gap-1">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 rounded-md text-white hover:bg-white/10 transition-colors"
+              data-testid="button-hamburger"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-md bg-white/15">
               <PenLine className="h-5 w-5 text-white" />
@@ -115,7 +143,7 @@ export default function Home() {
               <p className="text-xs leading-tight text-slate-300">In Other Words</p>
             </div>
           </div>
-          <div className="absolute left-5 rtl:left-auto rtl:right-5 [&_button]:text-white [&_button]:hover:bg-white/10">
+          <div className="absolute left-5 [&_button]:text-white [&_button]:hover:bg-white/10">
             <ThemeToggle />
           </div>
         </div>
@@ -130,9 +158,10 @@ export default function Home() {
           <Card className="overflow-visible shadow-md">
             <div className="p-5">
               <Textarea
+                ref={textareaRef}
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="הכניסו את הטקסט שלכם כאן..."
+                placeholder="הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."
                 className="min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0"
                 dir="rtl"
                 data-testid="input-text"

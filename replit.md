@@ -1,7 +1,7 @@
 # In Other Words (במילים אחרות)
 
 ## Overview
-A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewrite user text in 40 different tones/styles organized in 4 category tabs. Single-page app with a clean, modern UI.
+A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewrite user text in 40 different tones/styles organized in 4 category tabs. Includes a searchable template sidebar for quick-start scenarios. Single-page app with a clean, modern UI.
 
 ## Tech Stack
 - **Frontend**: React + TypeScript + Tailwind CSS + shadcn/ui
@@ -13,13 +13,15 @@ A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewri
 ```
 client/src/
   App.tsx                  - Root with theme provider, routing
-  pages/home.tsx           - Main page with text input, tabs, tone grid, length control, output
+  pages/home.tsx           - Main page with text input, tabs, tone grid, length control, output, sidebar
   components/
+    template-sidebar.tsx   - Searchable sidebar with template categories
     theme-provider.tsx     - Dark/light mode context
     theme-toggle.tsx       - Theme toggle button
-    ui/tabs.tsx            - Shadcn Tabs component
+    ui/tabs.tsx            - Shadcn Tabs component (underline style)
   lib/
-    tones.ts              - 40 tone definitions with Hebrew prompts, categories, color mappings
+    tones.ts              - 40 tone definitions with mosaic color system (7 colors)
+    templates.ts          - Template categories and pre-written Hebrew texts
     queryClient.ts        - TanStack Query setup
 server/
   routes.ts               - /api/rewrite endpoint (Anthropic integration, length control)
@@ -31,10 +33,15 @@ server/
 - 40 writing tones with Hebrew labels and icons
 - 4 category tabs: Professional, Creative, Personal, Social
 - Length control: Short, Normal, Detailed
-- Pastel color-coded tone buttons by category
+- Mosaic color-coded tone buttons (7 pastel colors, no adjacent duplicates)
+- Searchable template sidebar (hamburger menu) with 4 categories: Work, Education, Events, Official
+- Template text injection (editable, not locked)
+- Navy blue header with centered branding
+- iOS-style segmented length control
 - Dark/light mode toggle
 - Copy to clipboard functionality
 - Character count display
+- Gradient page background
 
 ## API Endpoints
 - `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ rewrittenText: string }`
@@ -43,7 +50,14 @@ server/
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
 - App serves on port 5000
 
+## User Preferences
+- Rounded-2xl corners on tone buttons (overrides default rounded-md)
+- Navy blue header theme
+- Hebrew fonts: Assistant, Heebo
+
 ## Recent Changes
+- 2026-02-17: Added searchable template sidebar with 4 categories (Work, Education, Events, Official)
+- 2026-02-17: UI redesign - navy header, iOS segmented controls, underline tabs, mosaic colors, gradient bg
 - 2026-02-17: Expanded to 40 tones in 4 tabbed categories, added length control feature
 - 2026-02-17: Updated model to claude-sonnet-4-20250514, added pastel category colors to tone buttons
 - 2026-02-17: Initial build - Full app with 20 tones, RTL support, dark mode
