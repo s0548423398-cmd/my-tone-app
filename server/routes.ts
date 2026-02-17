@@ -81,6 +81,9 @@ export async function registerRoutes(
       if (error?.status === 429) {
         return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
       }
+      if (error?.status === 400 && error?.message?.includes("credit balance")) {
+        return res.status(402).json({ message: "אין מספיק קרדיטים בחשבון Anthropic. יש לרכוש קרדיטים נוספים." });
+      }
       return res.status(500).json({ message: "אירעה שגיאה בעיבוד הטקסט. נסו שוב." });
     }
   });
