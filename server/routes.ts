@@ -61,13 +61,24 @@ const audienceInstructions: Record<string, string> = {
   formal: "קהל היעד הוא רשויות, אנשים זרים, או גורמים רשמיים. השתמש בשפה רשמית, פורמלית ומכובדת מאוד.",
 };
 
+const personaInstructions: Record<string, string> = {
+  general: "",
+  blogger: "אמץ את הפרסונה של בלוגר מקצועי. השתמש בסגנון אישי, נגיש ומעניין, עם דעות ברורות, פניות לקורא, וטון שיחתי-מקצועי.",
+  journalist: "אמץ את הפרסונה של עיתונאי מקצועי. כתוב בסגנון עובדתי, חד ומדויק, עם מבנה כתבתי ברור, שפה ניטרלית ומקצועית.",
+  marketer: "אמץ את הפרסונה של איש שיווק מנוסה. השתמש בשפה משכנעת, מכוונת פעולה, עם דגש על ערך, יתרונות וקריאות לפעולה.",
+  academic: "אמץ את הפרסונה של אקדמאי/סטודנט. השתמש בשפה אקדמית, מונחים מקצועיים, מבנה לוגי ומדויק, וסגנון מחקרי ומבוסס.",
+  writer: "אמץ את הפרסונה של סופר או משורר. השתמש בשפה עשירה, ציורית ויצירתית, עם דימויים, מטאפורות וסגנון ספרותי ייחודי.",
+  lawyer: "אמץ את הפרסונה של עורך דין. השתמש בשפה משפטית מדויקת, ניסוח זהיר ופורמלי, עם מונחים משפטיים ומבנה מסודר.",
+  techie: "אמץ את הפרסונה של איש הייטק. השתמש בז'רגון טכנולוגי, שפה ישירה ופרקטית, גישה מכוונת פתרונות ומבנה ברור ויעיל.",
+};
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite" } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general" } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -83,6 +94,7 @@ export async function registerRoutes(
 
       const lengthInstruction = lengthInstructions[length] || lengthInstructions.normal;
       const audienceInstruction = audience && audienceInstructions[audience] ? `\n- ${audienceInstructions[audience]}` : "";
+      const personaInstruction = persona && personaInstructions[persona] ? `\n- ${personaInstructions[persona]}` : "";
 
       const isReplyMode = mode === "reply";
       const tonePrompt = tonePrompts[toneId];
@@ -97,7 +109,7 @@ export async function registerRoutes(
 - אל תשכתב את ההודעה שהתקבלה - במקום זאת, כתוב תשובה ישירה אליה
 - התשובה צריכה להיות בטון שנבחר - למשל, אם נבחר "מצחיק", כתוב תשובה מצחיקה להודעה
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}`;
 
         userContent = `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
       } else {
@@ -106,7 +118,7 @@ export async function registerRoutes(
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }

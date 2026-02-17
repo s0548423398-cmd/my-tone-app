@@ -19,7 +19,11 @@ import {
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
   Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
   Users, UserCog, Building, MessageSquareReply, PenTool,
+  User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
 } from "lucide-react";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import logoImg from "@assets/צילום_מסך_2026-02-17_174533_1771343146797.png";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -35,6 +39,18 @@ const iconMap: Record<string, LucideIcon> = {
 type LengthOption = "short" | "normal" | "detailed";
 type AudienceOption = "casual" | "professional" | "formal";
 type AppMode = "rewrite" | "reply";
+type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academic" | "writer" | "lawyer" | "techie";
+
+const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
+  { value: "general", label: "כללי", icon: User },
+  { value: "blogger", label: "בלוגר", icon: PenLine },
+  { value: "journalist", label: "עיתונאי", icon: Newspaper },
+  { value: "marketer", label: "איש שיווק", icon: Megaphone },
+  { value: "academic", label: "סטודנט/אקדמאי", icon: GraduationCap },
+  { value: "writer", label: "סופר/משורר", icon: BookMarked },
+  { value: "lawyer", label: "עורך דין", icon: Scale },
+  { value: "techie", label: "איש הייטק", icon: Monitor },
+];
 
 const lengthOptions: { value: LengthOption; label: string }[] = [
   { value: "short", label: "קצר" },
@@ -76,6 +92,7 @@ export default function Home() {
   const [selectedTone, setSelectedTone] = useState<string | null>(null);
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaOption>("general");
   const [appMode, setAppMode] = useState<AppMode>("rewrite");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
@@ -122,8 +139,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -170,7 +187,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona });
   };
 
   const handleEnhance = () => {
@@ -376,6 +393,39 @@ export default function Home() {
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        <section className="mb-6">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            אני כותב בתור:
+          </h2>
+          <div className="flex justify-center" data-testid="control-persona">
+            <Select
+              value={selectedPersona}
+              onValueChange={(v) => setSelectedPersona(v as PersonaOption)}
+              dir="rtl"
+            >
+              <SelectTrigger
+                className="w-full max-w-xs"
+                data-testid="select-persona-trigger"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {personaOptions.map((opt) => {
+                  const PIcon = opt.icon;
+                  return (
+                    <SelectItem key={opt.value} value={opt.value} data-testid={`select-persona-${opt.value}`}>
+                      <span className="flex items-center gap-2">
+                        <PIcon className="h-4 w-4" />
+                        {opt.label}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
           </div>
         </section>
 

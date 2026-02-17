@@ -50,7 +50,7 @@ server/
 - Gradient page background
 
 ## API Endpoints
-- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply" }` - Returns: `{ rewrittenText: string }`
+- `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string }` - Returns: `{ rewrittenText: string }`
 
 ## Environment
 - `ANTHROPIC_API_KEY` - Required secret for Claude API access
@@ -62,6 +62,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-17: Added Persona dropdown (8 writing roles) with AI prompt integration
 - 2026-02-17: Header background image (logo.png), PWA setup, download/install modal in sidebar
 - 2026-02-17: Added Reply Mode toggle - rewrite vs reply with dynamic UI, purple glow, and separate AI prompt logic
 - 2026-02-17: Added searchable template sidebar with 4 categories (Work, Education, Events, Official)
