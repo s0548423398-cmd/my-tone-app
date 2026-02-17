@@ -1,0 +1,13 @@
+Let's make this app incredibly detailed. For EACH of the general categories we created, please add 10 specific sub-scenarios. 
+
+**Requirements for the templates:**
+1. **WORK (עבודה):** Add: Requesting a recommendation letter, explaining a mistake to a boss, clarifying a task with a colleague, announcing a promotion, welcoming a new employee, rejecting a job offer, asking for a remote work day, coordinating a team meeting, reporting a technical issue, saying goodbye to the team on your last day.
+2. **EDUCATION (חינוך):** Add: Thanking a teacher for help with a specific subject, complaining about a grade, asking for an extension on an assignment, updating on a child's health, asking for a tutor recommendation, inviting a teacher to a class event, reporting a social issue (bullying), asking for a parent-teacher meeting, thanking a kindergarten teacher, holiday greeting for the school staff.
+3. **DATING & RELATIONSHIPS (דייטינג ויחסים):** Add: Complimenting someone's profile, asking for a second date, "thinking of you" message, birthday greeting for someone you just started dating, resolving a small argument, suggesting a creative date idea, long-distance relationship check-in, meeting the parents for the first time (follow up), breaking the ice after a long silence, asking to go exclusive.
+4. **HOME & NEIGHBORS (שכנים ובית):** Add: Asking to borrow something, reporting a water leak, asking for the Wi-Fi password, welcoming a new neighbor, organizing a building cleanup, asking to keep the stairwell clear, coordination with a delivery person, complaining about cigarette smoke, inviting neighbors for a Friday dinner, asking for a recommendation for a handyman.
+5. **OFFICIAL & LEGAL (רשויות ומשפט):** Add: Disputing an overcharge on a bill, requesting an official document from the ministry, filing a consumer complaint, asking for a status update on an application, writing to an insurance agent about a claim, formal letter to a landlord about repairs, request for information from a public body, cancelation of a gym membership, notification of address change, appealing a local municipality fine.
+
+**TECHNICAL INSTRUCTIONS:**
+- Ensure the sidebar is scrollable and the Search Bar works perfectly with ALL these new items.
+- Keep the "Tone" and "Length" buttons fully functional for these templates.
+- Ensure all templates are written in natural, high-quality Hebrew.
