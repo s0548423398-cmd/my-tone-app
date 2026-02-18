@@ -141,7 +141,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples } = req.body;
+      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples, styles, customStyle } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -164,6 +164,8 @@ export async function registerRoutes(
         ? `\n- התאם את סגנון הכתיבה לסגנון האישי של המשתמש. הנה דוגמאות מהודעות שהוא כתב בעבר:\n${style_examples.map((ex: string, i: number) => `  ${i + 1}. "${ex}"`).join("\n")}\n  חקה את אורך המשפטים, הביטויים האופייניים ורמת הפורמליות שלו.`
         : "";
 
+      const writingStyleInstruction = buildStyleInstruction(styles, customStyle);
+
       const isReplyMode = mode === "reply";
       const tonePrompt = tonePrompts[toneId];
 
@@ -182,7 +184,7 @@ export async function registerRoutes(
 - צור תשובה טבעית ואנושית שנשמעת כמו בן אדם אמיתי, לא כמו רובוט
 - התשובה צריכה להיות בטון שנבחר
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}${writingStyleInstruction}`;
 
         userContent = intent && intent.trim().length > 0
           ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
@@ -193,7 +195,7 @@ export async function registerRoutes(
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}`;
+- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}${writingStyleInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }
@@ -677,6 +679,58 @@ ${text}${intentContext}${styleReference}`;
         "response-criticism": {
           prompt: "כתוב תגובה מנומסת, מקצועית ואסרטיבית לביקורת. התגובה צריכה להכיר בנקודה שהועלתה, להביע פתיחות לשיפור, ולשמור על כבוד הדדי. אל תהיה מתגונן או תוקפני.",
           context: "תגובה לביקורת",
+        },
+        "rude-message": {
+          prompt: "כתוב תגובה מנומסת ומכובדת להודעה גסה או לא נעימה. שמור על קור רוח, אל תרד לרמה שלהם, אבל הבהר בצורה ברורה שהדרך הזו לא מקובלת עליך.",
+          context: "תגובה להודעה גסה",
+        },
+        "family-emergency": {
+          prompt: "כתוב הודעה קצרה ומנומסת לבוס או קולגה שמודיעה על מצב חירום משפחתי שדורש היעדרות מיידית מהעבודה. היה כן אבל לא חושף פרטים אישיים מיותרים.",
+          context: "חירום משפחתי",
+        },
+        "technical-issues": {
+          prompt: "כתוב הודעה מקצועית שמודיעה על תקלה טכנית (אינטרנט, מחשב, תוכנה) שמונעת ממך לעבוד או להגיע לפגישה. כלול הערכת זמן לפתרון והצעת חלופה.",
+          context: "תקלה טכנית",
+        },
+        "reject-date": {
+          prompt: "כתוב הודעה עדינה ומכבדת לסירוב הזמנה לדייט. היה חם אבל ברור, בלי לתת תקווה שווא. אל תמציא תירוצים מוגזמים.",
+          context: "סירוב לדייט בנימוס",
+        },
+        "deadline-extension": {
+          prompt: "כתוב הודעה מקצועית שמבקשת הארכת דדליין. כלול הסבר קצר למה צריך עוד זמן, הצעת תאריך חדש, והבטחה שהתוצאה תהיה טובה יותר.",
+          context: "בקשת הארכת מועד",
+        },
+        "decline-invitation": {
+          prompt: "כתוב הודעה חמה ומנומסת לסירוב הזמנה לאירוע (חתונה, מסיבה, ערב). הבע צער כנה, תן סיבה קצרה, ואחל הצלחה לאירוע.",
+          context: "סירוב להזמנה",
+        },
+        "ask-raise": {
+          prompt: "כתוב הודעה מקצועית ומכובדת שמבקשת פגישה לדון בעדכון שכר. הדגש תרומה ומקצועיות בלי להישמע תובעני. בקש שיחה פנים אל פנים.",
+          context: "בקשת העלאת שכר",
+        },
+        "apologize-mistake": {
+          prompt: "כתוב הודעת התנצלות כנה על טעות מקצועית. הכר בטעות, קח אחריות, הציע פתרון ותיקון, והראה שלמדת מהמקרה.",
+          context: "התנצלות על טעות",
+        },
+        "complain-service": {
+          prompt: "כתוב תלונה מנומסת אבל אסרטיבית על שירות לקוי. תאר את הבעיה בקצרה, ציין מה ציפית לקבל, ובקש פתרון ספציפי.",
+          context: "תלונה על שירות",
+        },
+        "sick-day": {
+          prompt: "כתוב הודעה קצרה לעבודה שמודיעה על יום מחלה. היה מקצועי, ציין שאתה לא מרגיש טוב, ותן הערכה מתי תחזור. הזכר שאתה זמין לדברים דחופים אם צריך.",
+          context: "הודעת יום מחלה",
+        },
+        "quit-group": {
+          prompt: "כתוב הודעה מנומסת ליציאה מקבוצת וואטסאפ. הבע תודה על ההשתתפות, תן סיבה עדינה (עומס, צורך בשקט), ואחל לכולם הצלחה.",
+          context: "יציאה מקבוצה",
+        },
+        "follow-up": {
+          prompt: "כתוב הודעת פולו-אפ מנומסת כשלא קיבלת תשובה. הזכר בקצרה את הנושא המקורי, הבע הבנה שהם עסוקים, ובקש עדכון בנימוס.",
+          context: "תזכורת עדינה",
+        },
+        "boundary-setting": {
+          prompt: "כתוב הודעה מכובדת שמציבה גבול ברור - למשל על שעות עבודה, זמינות, או בקשה שחורגת מהמקובל. היה אסרטיבי אבל חם ומקצועי.",
+          context: "הצבת גבול",
         },
       };
 

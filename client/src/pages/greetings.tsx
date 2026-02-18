@@ -199,7 +199,7 @@ export default function Greetings() {
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={handleRegenerate} disabled={greetingMutation.isPending} data-testid="button-regenerate">
                 <RefreshCw className={`h-4 w-4 ml-1 ${greetingMutation.isPending ? "animate-spin" : ""}`} />
-                ברכה אחרת
+                שינוי טקסט
               </Button>
               <Button variant="outline" size="sm" onClick={handleCopy} data-testid="button-copy-greeting">
                 {copied ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}

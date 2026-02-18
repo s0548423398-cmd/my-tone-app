@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { addToGlobalHistory } from "@/lib/history";
+import { writingStyles } from "@/lib/styles";
 import OutputActions from "@/components/output-actions";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +25,9 @@ import {
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
   Download, Link, X, SendHorizontal, Scissors, FileText, Plus, Eye,
-  AlertTriangle, Clock, XCircle, MessageSquare,
+  AlertTriangle, Clock, XCircle, MessageSquare, Siren,
+  HeartCrack, Wifi, CalendarX, TrendingUp, MessageSquareDashed,
+  ThermometerSun, LogOut, BellRing, ShieldCheck, HandMetal,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -166,7 +169,10 @@ export default function Home() {
   const [panicOutput, setPanicOutput] = useState("");
   const [panicLabel, setPanicLabel] = useState("");
   const [activePanicScenario, setActivePanicScenario] = useState("");
+  const [showPanicModal, setShowPanicModal] = useState(false);
   const [englishOutput, setEnglishOutput] = useState("");
+  const [selectedWritingStyles, setSelectedWritingStyles] = useState<string[]>([]);
+  const [customWritingStyle, setCustomWritingStyle] = useState("");
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -262,8 +268,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[] }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples, styles, customStyle }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; styles?: string[]; customStyle?: string }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples, styles, customStyle });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -360,8 +366,8 @@ export default function Home() {
     onSuccess: (data: { text: string; context: string }) => {
       setPanicOutput(data.text);
       setPanicLabel(data.context);
+      setShowPanicModal(false);
       addToGlobalHistory(data.text, "panic", data.context);
-      addToHistory(data.text, data.context);
     },
     onError: (error: Error) => {
       toast({ title: "שגיאה", description: error.message, variant: "destructive" });
@@ -439,7 +445,7 @@ export default function Home() {
       return;
     }
     setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined });
+    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, styles: selectedWritingStyles.length > 0 ? selectedWritingStyles : undefined, customStyle: customWritingStyle.trim() || undefined });
     if (appMode === "rewrite" && inputText.trim()) {
       analyzeMutation.mutate({ text: inputText, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: "rewrite" });
     }
@@ -494,58 +500,50 @@ export default function Home() {
       />
 
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <div className="flex justify-start mb-2">
+        <div className="flex justify-end gap-2 mb-2 flex-wrap" dir="rtl">
           <Button
             variant="outline"
             onClick={() => setSidebarOpen(true)}
             data-testid="button-template-open"
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4 ml-1.5" />
             בחר תבנית
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setShowPanicModal(true)}
+            className="border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 bg-red-50/50 dark:bg-red-950/20"
+            data-testid="button-panic-open"
+          >
+            <Siren className="h-4 w-4 ml-1.5" />
+            לחצן מצוקה
           </Button>
         </div>
 
-        <section className="mb-6" data-testid="section-panic">
-          <div className="flex flex-wrap justify-center gap-2" dir="rtl">
-            {[
-              { id: "late-meeting", label: "איחור לפגישה", icon: Clock },
-              { id: "last-minute-cancel", label: "ביטול ברגע האחרון", icon: XCircle },
-              { id: "response-criticism", label: "תגובה לביקורת", icon: MessageSquare },
-            ].map((item) => (
-              <Button
-                key={item.id}
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setPanicOutput("");
-                  setEnglishOutput("");
-                  setActivePanicScenario(item.id);
-                  panicMutation.mutate({ scenario: item.id });
-                }}
-                disabled={panicMutation.isPending}
-                className="border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 bg-red-50/50 dark:bg-red-950/20"
-                data-testid={`button-panic-${item.id}`}
-              >
-                {panicMutation.isPending && activePanicScenario === item.id ? (
-                  <Loader2 className="h-4 w-4 ml-1.5 animate-spin" />
-                ) : (
-                  <item.icon className="h-4 w-4 ml-1.5" />
-                )}
-                {item.label}
-              </Button>
-            ))}
-          </div>
-          {panicMutation.isPending && (
-            <div className="flex items-center justify-center gap-2 py-4">
-              <Loader2 className="h-5 w-5 animate-spin text-red-500" />
-              <span className="text-sm text-muted-foreground">יוצר הודעה מהירה...</span>
-            </div>
-          )}
-          {panicOutput && !panicMutation.isPending && (
-            <Card className="mt-3 p-5">
-              <div className="flex items-center gap-2 mb-2" dir="rtl">
-                <AlertTriangle className="h-4 w-4 text-red-500" />
-                <span className="text-sm font-semibold text-muted-foreground">{panicLabel}</span>
+        {panicOutput && !panicMutation.isPending && (
+          <section className="mb-6" data-testid="section-panic-output">
+            <Card className="p-5">
+              <div className="flex items-center justify-between gap-2 mb-2 flex-wrap" dir="rtl">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-red-500" />
+                  <span className="text-sm font-semibold text-muted-foreground">{panicLabel}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (activePanicScenario) {
+                      setPanicOutput("");
+                      setEnglishOutput("");
+                      panicMutation.mutate({ scenario: activePanicScenario });
+                    }
+                  }}
+                  disabled={panicMutation.isPending}
+                  data-testid="button-regenerate-panic"
+                >
+                  <RefreshCw className={`h-4 w-4 ml-1 ${panicMutation.isPending ? "animate-spin" : ""}`} />
+                  שינוי טקסט
+                </Button>
               </div>
               <Textarea
                 value={panicOutput}
@@ -569,8 +567,8 @@ export default function Home() {
                 </div>
               )}
             </Card>
-          )}
-        </section>
+          </section>
+        )}
 
         <section className="mb-6">
           <div className="flex justify-center mb-5" data-testid="control-mode">
@@ -950,6 +948,49 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="mb-6" data-testid="section-writing-styles">
+          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
+            סגנונות כתיבה (אופציונלי)
+          </h2>
+          <div className="flex flex-wrap justify-center gap-2 mb-3" dir="rtl" data-testid="style-chips-home">
+            {writingStyles.map((style) => {
+              const isSelected = selectedWritingStyles.includes(style.id);
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => {
+                    if (isSelected) {
+                      setSelectedWritingStyles(selectedWritingStyles.filter((s) => s !== style.id));
+                    } else {
+                      setSelectedWritingStyles([...selectedWritingStyles, style.id]);
+                    }
+                  }}
+                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer border ${
+                    isSelected
+                      ? "bg-blue-200 dark:bg-blue-800/70 border-blue-500 dark:border-blue-400 text-blue-900 dark:text-blue-100 shadow-sm ring-1 ring-offset-1 ring-offset-background ring-blue-500"
+                      : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-700/50 text-blue-700 dark:text-blue-300"
+                  }`}
+                  data-testid={`style-chip-home-${style.id}`}
+                >
+                  {style.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="max-w-sm mx-auto">
+            <input
+              type="text"
+              value={customWritingStyle}
+              onChange={(e) => setCustomWritingStyle(e.target.value)}
+              placeholder="סגנון מותאם אישית (אופציונלי)..."
+              dir="rtl"
+              className="w-full px-3 py-2 text-sm rounded-md border border-border bg-background text-right focus:outline-none focus:ring-2 focus:ring-ring"
+              data-testid="input-custom-style-home"
+            />
+          </div>
+        </section>
+
         <section className="mb-10">
           <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             {appMode === "reply" ? "בחרו טון לתשובה" : "בחרו טון"}
@@ -1190,61 +1231,6 @@ export default function Home() {
           </section>
         )}
 
-        {history.length > 0 && (
-          <section className="mb-10" data-testid="section-history">
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <h2 className="text-sm font-bold text-muted-foreground tracking-wide">
-                היסטוריה אחרונה
-              </h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearHistory}
-                className="text-muted-foreground"
-                data-testid="button-clear-history"
-              >
-                <Trash2 className="h-3.5 w-3.5 ml-1" />
-                נקה הכל
-              </Button>
-            </div>
-            <div className="space-y-2">
-              {history.map((entry) => (
-                <Card key={entry.id} className="overflow-visible" data-testid={`history-entry-${entry.id}`}>
-                  <div className="flex items-center gap-3 px-4 py-3">
-                    <div className="flex-1 min-w-0" dir="rtl">
-                      <p className="text-sm truncate text-foreground">
-                        {entry.text.slice(0, 80)}{entry.text.length > 80 ? "..." : ""}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {entry.toneLabel && `${entry.toneLabel} · `}
-                        {new Date(entry.timestamp).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleCopy(entry.text)}
-                        data-testid={`button-history-copy-${entry.id}`}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleReuse(entry.text)}
-                        data-testid={`button-history-reuse-${entry.id}`}
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </section>
-        )}
-
         <footer className="py-8 text-center">
           <p className="text-xs text-muted-foreground/60">
             מופעל באמצעות Claude AI by Anthropic
@@ -1262,6 +1248,87 @@ export default function Home() {
         <Download className="h-5 w-5" />
         <span className="hidden sm:inline">הורדת אפליקציה</span>
       </button>
+
+      {showPanicModal && (
+        <>
+          <div
+            className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-sm"
+            onClick={() => { if (!panicMutation.isPending) setShowPanicModal(false); }}
+            data-testid="overlay-panic-modal"
+          />
+          <div
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[90] w-[480px] max-w-[94vw] max-h-[85vh] overflow-y-auto bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6"
+            dir="rtl"
+            data-testid="modal-panic"
+          >
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <div className="flex items-center gap-2">
+                <Siren className="h-5 w-5 text-red-500" />
+                <h3 className="text-lg font-bold text-foreground">לחצן מצוקה</h3>
+              </div>
+              <button
+                onClick={() => { if (!panicMutation.isPending) setShowPanicModal(false); }}
+                className="p-1 rounded-md text-muted-foreground hover-elevate active-elevate-2"
+                data-testid="button-close-panic-modal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">בחרו תרחיש וקבלו הודעה מוכנה לשליחה בשנייה:</p>
+            {panicMutation.isPending && (
+              <div className="flex items-center justify-center gap-2 py-4 mb-3">
+                <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+                <span className="text-sm text-muted-foreground">יוצר הודעה מהירה...</span>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: "late-meeting", label: "איחור לפגישה", icon: Clock },
+                { id: "last-minute-cancel", label: "ביטול ברגע האחרון", icon: XCircle },
+                { id: "response-criticism", label: "תגובה לביקורת", icon: MessageSquare },
+                { id: "rude-message", label: "תגובה להודעה גסה", icon: HandMetal },
+                { id: "family-emergency", label: "חירום משפחתי", icon: HeartCrack },
+                { id: "technical-issues", label: "תקלה טכנית", icon: Wifi },
+                { id: "reject-date", label: "סירוב לדייט בנימוס", icon: Heart },
+                { id: "deadline-extension", label: "בקשת הארכת מועד", icon: CalendarX },
+                { id: "decline-invitation", label: "סירוב להזמנה", icon: XCircle },
+                { id: "ask-raise", label: "בקשת העלאת שכר", icon: TrendingUp },
+                { id: "apologize-mistake", label: "התנצלות על טעות", icon: MessageSquareDashed },
+                { id: "complain-service", label: "תלונה על שירות", icon: AlertTriangle },
+                { id: "sick-day", label: "הודעת יום מחלה", icon: ThermometerSun },
+                { id: "quit-group", label: "יציאה מקבוצה", icon: LogOut },
+                { id: "follow-up", label: "תזכורת עדינה", icon: BellRing },
+                { id: "boundary-setting", label: "הצבת גבול", icon: ShieldCheck },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setPanicOutput("");
+                    setEnglishOutput("");
+                    setActivePanicScenario(item.id);
+                    panicMutation.mutate({ scenario: item.id });
+                  }}
+                  disabled={panicMutation.isPending}
+                  className={`flex items-center gap-2 p-3 rounded-md text-sm font-medium text-right border transition-all
+                    ${activePanicScenario === item.id && panicMutation.isPending
+                      ? "border-red-400 dark:border-red-500 bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200"
+                      : "border-border text-foreground hover-elevate active-elevate-2"
+                    }
+                    disabled:opacity-50`}
+                  data-testid={`button-panic-${item.id}`}
+                >
+                  {panicMutation.isPending && activePanicScenario === item.id ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-red-500" />
+                  ) : (
+                    <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className="leading-tight">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       {showInstallModal && (
         <>
