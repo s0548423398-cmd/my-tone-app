@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Copy, Check, ArrowRight, Sparkles,
+  Copy, Check, ArrowRight, Sparkles, RefreshCw,
   Scale, Newspaper, PenLine, Home, GraduationCap,
   Monitor, Stethoscope, Users, Target, UtensilsCrossed,
   Dumbbell, Calculator, Palette, Music, ShoppingBag,
@@ -78,6 +78,18 @@ export default function Expert() {
   };
 
   const handleConfirm = () => {
+    if (!selectedProfession || !selectedTool) return;
+    toolMutation.mutate({
+      professionId: selectedProfession.id,
+      toolId: selectedTool.id,
+      inputText: inputText.trim() || "",
+      styles: selectedStyles.length > 0 ? selectedStyles : undefined,
+      customStyle: customStyle.trim() || undefined,
+      length,
+    });
+  };
+
+  const handleRegenerate = () => {
     if (!selectedProfession || !selectedTool) return;
     toolMutation.mutate({
       professionId: selectedProfession.id,
@@ -253,10 +265,16 @@ export default function Expert() {
             <h3 className="text-sm font-semibold text-muted-foreground">
               תוצאה - ניתן לערוך לפני העתקה
             </h3>
-            <Button variant="outline" size="sm" onClick={handleCopy} data-testid="button-copy-tool-output">
-              {copied ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
-              {copied ? "הועתק" : "העתק"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={handleRegenerate} disabled={toolMutation.isPending} data-testid="button-regenerate">
+                <RefreshCw className={`h-4 w-4 ml-1 ${toolMutation.isPending ? "animate-spin" : ""}`} />
+                שינוי טקסט
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleCopy} data-testid="button-copy-tool-output">
+                {copied ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
+                {copied ? "הועתק" : "העתק"}
+              </Button>
+            </div>
           </div>
           <Textarea
             value={outputText}

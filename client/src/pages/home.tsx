@@ -16,7 +16,7 @@ import {
   Eraser, FlaskConical, Building2, Headphones, UserCheck,
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
-  Smartphone, Swords, Theater, Trash2, RotateCcw,
+  Smartphone, Swords, Theater, Trash2, RotateCcw, RefreshCw,
   Users, UserCog, Building, MessageSquareReply, PenTool,
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
@@ -962,19 +962,36 @@ export default function Home() {
                         })()}
                       </div>
                     )}
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => handleCopy()}
-                      data-testid="button-copy"
-                    >
-                      {copied ? (
-                        <Check className="h-4 w-4 ml-1.5" />
-                      ) : (
-                        <Copy className="h-4 w-4 ml-1.5" />
-                      )}
-                      {copied ? "הועתק!" : "העתק"}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (selectedTone) {
+                            const tone = tones.find(t => t.id === selectedTone);
+                            if (tone) handleToneClick(tone);
+                          }
+                        }}
+                        disabled={rewriteMutation.isPending || !selectedTone}
+                        data-testid="button-regenerate"
+                      >
+                        <RefreshCw className={`h-4 w-4 ml-1 ${rewriteMutation.isPending ? "animate-spin" : ""}`} />
+                        שינוי טקסט
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="sm"
+                        onClick={() => handleCopy()}
+                        data-testid="button-copy"
+                      >
+                        {copied ? (
+                          <Check className="h-4 w-4 ml-1.5" />
+                        ) : (
+                          <Copy className="h-4 w-4 ml-1.5" />
+                        )}
+                        {copied ? "הועתק!" : "העתק"}
+                      </Button>
+                    </div>
                   </div>
                   <p
                     className="whitespace-pre-wrap text-base leading-loose"
