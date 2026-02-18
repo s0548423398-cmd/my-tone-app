@@ -55,6 +55,47 @@ const lengthInstructions: Record<string, string> = {
   detailed: "הרחב את הטקסט עם פרטים נוספים, דוגמאות והסברים. כתוב גרסה מפורטת ומעמיקה יותר.",
 };
 
+const lengthInstructionsGeneric: Record<string, string> = {
+  short: "כתוב בצורה קצרה ותמציתית. מקסימום 2-3 משפטים.",
+  normal: "כתוב באורך סביר ומאוזן.",
+  detailed: "הרחב עם פרטים נוספים, דוגמאות והסברים. כתוב גרסה מפורטת ומעמיקה יותר.",
+};
+
+const stylePrompts: Record<string, string> = {
+  funny: "הוסף הומור, משחקי מילים ונימה קלילה",
+  diplomatic: "היה מאוזן, זהיר ומכבד את כל הצדדים",
+  spiritual: "הוסף עומק רגשי, חוכמה פנימית ותחושת משמעות",
+  professional: "השתמש בשפה פורמלית, מדויקת ומכובדת",
+  romantic: "השתמש בדימויים, מטאפורות ושפה ציורית",
+  empathetic: "הבע הבנה, חמלה ורגישות לרגשות",
+  persuasive: "השתמש בטכניקות שכנוע והדגש יתרונות",
+  casual: "השתמש בשפה יומיומית, חברית ולא פורמלית",
+  assertive: "בטא ביטחון עצמי ועמדה ברורה אך מכבדת",
+  formal: "השתמש בשפה רשמית, מכובדת וחגיגית",
+  motivational: "הוסף אנרגיה חיובית, השראה ותחושת אפשר הכל",
+  sarcastic: "השתמש באירוניה, סרקזם חכם ומילים חדות",
+  simple: "השתמש במילים קצרות ומשפטים פשוטים שכולם מבינים",
+  dramatic: "הגזם בתיאורים, הוסף מתח ורגש",
+  elegant: "השתמש בשפה מעודנת, מלוטשת ומכובדת",
+  storytelling: "כתוב בסגנון נרטיבי עם תיאורים חיים ודמויות",
+};
+
+function buildStyleInstruction(styles?: string[], customStyle?: string): string {
+  const parts: string[] = [];
+  if (Array.isArray(styles) && styles.length > 0) {
+    const styleDescriptions = styles
+      .map(s => stylePrompts[s])
+      .filter(Boolean);
+    if (styleDescriptions.length > 0) {
+      parts.push(`סגנונות כתיבה נדרשים: ${styleDescriptions.join(". ")}.`);
+    }
+  }
+  if (customStyle && typeof customStyle === "string" && customStyle.trim().length > 0) {
+    parts.push(`סגנון מותאם אישית: ${customStyle.trim()}`);
+  }
+  return parts.length > 0 ? `\n- ${parts.join("\n- ")}` : "";
+}
+
 const audienceInstructions: Record<string, string> = {
   casual: "קהל היעד הוא חברים או בני משפחה. השתמש בשפה חמה, לא פורמלית, קרובה וידידותית. מותר סלנג קל.",
   professional: "קהל היעד הוא מנהל, קולגה, או גורם מקצועי. השתמש בשפה מקצועית, מכובדת ומנומסת אך לא נוקשה.",
@@ -404,7 +445,7 @@ ${text}${intentContext}${styleReference}`;
 
   app.post("/api/greeting", async (req, res) => {
     try {
-      const { eventId, recipientId, extra } = req.body;
+      const { eventId, recipientId, extra, styles, customStyle, length = "normal" } = req.body;
 
       if (!eventId || typeof eventId !== "string") {
         return res.status(400).json({ message: "נא לבחור אירוע" });
@@ -443,14 +484,17 @@ ${text}${intentContext}${styleReference}`;
         ? `\n\nהקשר נוסף מהמשתמש: "${extra.trim()}"`
         : "";
 
+      const styleInstruction = buildStyleInstruction(styles, customStyle);
+      const lengthInstruction = lengthInstructionsGeneric[length] || lengthInstructionsGeneric.normal;
+
       const systemPrompt = `אתה כותב ברכות מקצועי בעברית. תפקידך ליצור ברכה חמה, מקורית ואישית.
 כללים:
 - כתוב אך ורק בעברית
 - הברכה צריכה להיות חמה, אישית ומקורית - לא קלישאה
 - התאם את הטון והפורמליות לסוג היחסים עם הנמען
-- אורך מתאים: 3-6 משפטים
+- ${lengthInstruction}
 - אם מדובר בתנחומים, כתוב בטון רגיש, מכבד ותומך
-- החזר רק את הברכה עצמה, ללא הסברים או הערות`;
+- החזר רק את הברכה עצמה, ללא הסברים או הערות${styleInstruction}`;
 
       const userContent = `כתוב ברכה ל${eventLabel} עבור ${recipientLabel}.${extraContext}`;
 
@@ -474,7 +518,7 @@ ${text}${intentContext}${styleReference}`;
 
   app.post("/api/professional-tool", async (req, res) => {
     try {
-      const { professionId, toolId, inputText } = req.body;
+      const { professionId, toolId, inputText, styles, customStyle, length = "normal" } = req.body;
 
       if (!professionId || typeof professionId !== "string") {
         return res.status(400).json({ message: "נא לבחור מקצוע" });
@@ -503,7 +547,7 @@ ${text}${intentContext}${styleReference}`;
         "trainer": 'אתה מאמן כושר מקצועי. כתוב בשפה מוטיבציונית, חמה וישירה.',
         "accountant": 'אתה רואה חשבון מנוסה. כתוב בשפה ברורה ומדויקת, עם יכולת להנגיש מושגים פיננסיים.',
         "architect": 'אתה אדריכל ומעצב פנים מנוסה. כתוב בשפה יצירתית ומקצועית, עם חוש אסתטי.',
-        "artist": 'אתה אמן ומוזיקאי. כתוב בשפה יצירתית, מרגשת ואותנטית.',
+        "musician": 'אתה מוזיקאי. כתוב בשפה יצירתית, מרגשת ואותנטית.',
         "ecommerce": 'אתה מוכר אונליין מנוסה. כתוב בשפה שיווקית, ברורה ומקצועית.',
       };
 
@@ -587,12 +631,15 @@ ${text}${intentContext}${styleReference}`;
 
       const professionPrompt = professionPrompts[professionId] || "אתה מומחה מקצועי. כתוב בשפה מקצועית ואיכותית.";
       const toolPrompt = toolPrompts[toolId] || "בצע את המשימה הבאה בצורה מקצועית.";
+      const styleInstruction = buildStyleInstruction(styles, customStyle);
+      const lengthInstruction = lengthInstructionsGeneric[length] || lengthInstructionsGeneric.normal;
 
       const systemPrompt = `${professionPrompt}
 כללים:
 - כתוב אך ורק בעברית איכותית ומקצועית
+- ${lengthInstruction}
 - החזר רק את התוצאה, ללא הסברים או הערות מיותרות
-- כתוב בצורה מעשית ומוכנה לשימוש מיידי`;
+- כתוב בצורה מעשית ומוכנה לשימוש מיידי${styleInstruction}`;
 
       const userContent = `${toolPrompt}\n\nהקלט:\n${inputText}`;
 

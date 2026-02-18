@@ -58,7 +58,7 @@ server/
   - 7 recipients: Family, Close Friend, Boss, Employee, Client, Teacher, Neighbor
   - Optional extra context field for personalization
 - **Professional Hub** ("מרכז המומחים"):
-  - 15 professions: Lawyer, Journalist, Blogger, Realtor, Teacher, Developer, Doctor, HR, Salesperson, Chef, Trainer, Accountant, Architect, Artist, E-commerce
+  - 15 professions: Lawyer, Journalist, Blogger, Realtor, Teacher, Developer, Doctor, HR, Salesperson, Chef, Trainer, Accountant, Architect, Musician, E-commerce
   - 5 specialized AI tools per profession (75 total)
   - Drill-down dashboard: professions grid → tools list → input/output
 - Top-level navigation between שכתוב (Rewrite), ברכות (Greetings), מומחה (Expert)
@@ -66,8 +66,8 @@ server/
 ## API Endpoints
 - `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string, gender?: "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female", intent?: string, style_examples?: string[] }` - Returns: `{ rewrittenText: string }`
 - `POST /api/refine` - Body: `{ previousOutput: string, refinementRequest: string, toneId?: string, persona?: string, gender?: string }` - Returns: `{ refinedText: string }`
-- `POST /api/greeting` - Body: `{ eventId: string, recipientId: string, extra?: string }` - Returns: `{ text: string }`
-- `POST /api/professional-tool` - Body: `{ professionId: string, toolId: string, inputText: string }` - Returns: `{ text: string }`
+- `POST /api/greeting` - Body: `{ eventId: string, recipientId: string, extra?: string, styles?: string[], customStyle?: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ text: string }`
+- `POST /api/professional-tool` - Body: `{ professionId: string, toolId: string, inputText: string, styles?: string[], customStyle?: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ text: string }`
 - `POST /api/analyze` - Body: `{ text: string, intent?: string, style_examples?: string[], mode?: "rewrite" | "reply" }` - Returns: `{ subtext_analysis: string, vibe_scores: { aggression: number, warmth: number, professionalism: number }, reply_options: [{ label: string, text: string, why_use_this: string }] }`
 
 ## Environment
@@ -80,6 +80,8 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-18: Unified Style Engine - StyleMixer component (multi-select style chips, custom style input, length toggle) shared across Greetings and Expert modules; "אישור" confirm button triggers generation; AI prompts combine context + task + styles + custom style + length
+- 2026-02-18: Renamed Artist profession to Musician in Professional Hub
 - 2026-02-18: Holiday Greetings module - 10 events x 7 recipients with AI-generated Hebrew greetings, optional personalization
 - 2026-02-18: Professional Hub - 15 professions with 5 AI tools each (75 tools), drill-down dashboard UI
 - 2026-02-18: Top-level navigation - shared header with nav tabs (שכתוב/ברכות/מומחה), header moved from home.tsx to App.tsx layout

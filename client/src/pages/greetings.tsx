@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { holidayEvents, recipients } from "@/lib/holidays";
+import { type LengthOption } from "@/lib/styles";
+import StyleMixer from "@/components/style-mixer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Copy, Check, Loader2, Sparkles, RefreshCw,
+  Copy, Check, RefreshCw,
   Apple, TreePine, Flame, PartyPopper, Wheat, Flower2,
   Cake, Heart, Baby, CloudRain, type LucideIcon,
 } from "lucide-react";
@@ -24,13 +26,16 @@ export default function Greetings() {
   const [selectedEvent, setSelectedEvent] = useState<string>("");
   const [selectedRecipient, setSelectedRecipient] = useState<string>("");
   const [extraContext, setExtraContext] = useState("");
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const [customStyle, setCustomStyle] = useState("");
+  const [length, setLength] = useState<LengthOption>("normal");
   const [outputText, setOutputText] = useState("");
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
   const greetingMutation = useMutation({
-    mutationFn: async ({ eventId, recipientId, extra }: { eventId: string; recipientId: string; extra?: string }) => {
-      const res = await apiRequest("POST", "/api/greeting", { eventId, recipientId, extra });
+    mutationFn: async (payload: { eventId: string; recipientId: string; extra?: string; styles?: string[]; customStyle?: string; length?: string }) => {
+      const res = await apiRequest("POST", "/api/greeting", payload);
       return res.json();
     },
     onSuccess: (data: { text: string }) => {
@@ -45,7 +50,7 @@ export default function Greetings() {
     },
   });
 
-  const handleGenerate = () => {
+  const handleConfirm = () => {
     if (!selectedEvent) {
       toast({ title: "נא לבחור אירוע", variant: "destructive" });
       return;
@@ -58,6 +63,9 @@ export default function Greetings() {
       eventId: selectedEvent,
       recipientId: selectedRecipient,
       extra: extraContext.trim() || undefined,
+      styles: selectedStyles.length > 0 ? selectedStyles : undefined,
+      customStyle: customStyle.trim() || undefined,
+      length,
     });
   };
 
@@ -78,6 +86,9 @@ export default function Greetings() {
         eventId: selectedEvent,
         recipientId: selectedRecipient,
         extra: extraContext.trim() || undefined,
+        styles: selectedStyles.length > 0 ? selectedStyles : undefined,
+        customStyle: customStyle.trim() || undefined,
+        length,
       });
     }
   };
@@ -91,11 +102,11 @@ export default function Greetings() {
           מעגל החיים והשנה
         </h2>
         <p className="text-muted-foreground text-sm">
-          בחרו אירוע ונמען - ותקבלו ברכה חמה ומקורית
+          בחרו אירוע ונמען, ערבבו סגנונות - ולחצו אישור
         </p>
       </div>
 
-      <Card className="p-6 mb-6">
+      <Card className="p-6 mb-4">
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -155,27 +166,22 @@ export default function Greetings() {
               data-testid="textarea-extra-context"
             />
           </div>
-
-          <Button
-            onClick={handleGenerate}
-            disabled={!selectedEvent || !selectedRecipient || greetingMutation.isPending}
-            className="w-full"
-            data-testid="button-generate-greeting"
-          >
-            {greetingMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 ml-2 animate-spin" />
-                יוצר ברכה...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 ml-2" />
-                צור ברכה
-              </>
-            )}
-          </Button>
         </div>
       </Card>
+
+      <div className="mb-6">
+        <StyleMixer
+          selectedStyles={selectedStyles}
+          onStylesChange={setSelectedStyles}
+          customStyle={customStyle}
+          onCustomStyleChange={setCustomStyle}
+          length={length}
+          onLengthChange={setLength}
+          onConfirm={handleConfirm}
+          isLoading={greetingMutation.isPending}
+          disabled={!selectedEvent || !selectedRecipient}
+        />
+      </div>
 
       {outputText && (
         <Card className="p-6">

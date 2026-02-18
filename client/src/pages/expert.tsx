@@ -2,12 +2,14 @@ import { useState, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { professions, type Profession, type ProfessionTool } from "@/lib/professions";
+import { type LengthOption } from "@/lib/styles";
+import StyleMixer from "@/components/style-mixer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Copy, Check, Loader2, ArrowRight, Sparkles,
+  Copy, Check, ArrowRight, Sparkles,
   Scale, Newspaper, PenLine, Home, GraduationCap,
   Monitor, Stethoscope, Users, Target, UtensilsCrossed,
   Dumbbell, Calculator, Palette, Music, ShoppingBag,
@@ -35,13 +37,16 @@ export default function Expert() {
   const [selectedTool, setSelectedTool] = useState<ProfessionTool | null>(null);
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const [customStyle, setCustomStyle] = useState("");
+  const [length, setLength] = useState<LengthOption>("normal");
   const [copied, setCopied] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const toolMutation = useMutation({
-    mutationFn: async ({ professionId, toolId, inputText }: { professionId: string; toolId: string; inputText: string }) => {
-      const res = await apiRequest("POST", "/api/professional-tool", { professionId, toolId, inputText });
+    mutationFn: async (payload: { professionId: string; toolId: string; inputText: string; styles?: string[]; customStyle?: string; length?: string }) => {
+      const res = await apiRequest("POST", "/api/professional-tool", payload);
       return res.json();
     },
     onSuccess: (data: { text: string }) => {
@@ -72,7 +77,7 @@ export default function Expert() {
     setOutputText("");
   };
 
-  const handleGenerate = () => {
+  const handleConfirm = () => {
     if (!selectedProfession || !selectedTool) return;
     if (!inputText.trim()) {
       toast({ title: "נא להזין טקסט", variant: "destructive" });
@@ -82,6 +87,9 @@ export default function Expert() {
       professionId: selectedProfession.id,
       toolId: selectedTool.id,
       inputText: inputText.trim(),
+      styles: selectedStyles.length > 0 ? selectedStyles : undefined,
+      customStyle: customStyle.trim() || undefined,
+      length,
     });
   };
 
@@ -211,38 +219,34 @@ export default function Expert() {
         </h3>
       </div>
 
-      <Card className="p-6 mb-6">
+      <Card className="p-6 mb-4">
         <Textarea
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder={selectedTool.placeholder}
-          className="resize-none text-right mb-4"
+          className="resize-none text-right"
           dir="rtl"
           rows={5}
           data-testid="textarea-tool-input"
         />
-
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-xs text-muted-foreground">{inputText.length} / 5,000</span>
-          <Button
-            onClick={handleGenerate}
-            disabled={!inputText.trim() || toolMutation.isPending}
-            data-testid="button-generate-tool"
-          >
-            {toolMutation.isPending ? (
-              <>
-                <Loader2 className="h-4 w-4 ml-2 animate-spin" />
-                מעבד...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 ml-2" />
-                צור תוכן
-              </>
-            )}
-          </Button>
+        <div className="mt-2 text-xs text-muted-foreground text-left">
+          {inputText.length} / 5,000
         </div>
       </Card>
+
+      <div className="mb-6">
+        <StyleMixer
+          selectedStyles={selectedStyles}
+          onStylesChange={setSelectedStyles}
+          customStyle={customStyle}
+          onCustomStyleChange={setCustomStyle}
+          length={length}
+          onLengthChange={setLength}
+          onConfirm={handleConfirm}
+          isLoading={toolMutation.isPending}
+          disabled={!inputText.trim()}
+        />
+      </div>
 
       {outputText && (
         <Card className="p-6" ref={outputRef}>

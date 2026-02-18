@@ -170,8 +170,8 @@ export const professions: Profession[] = [
     ],
   },
   {
-    id: "artist",
-    label: "אמן / מוזיקאי",
+    id: "musician",
+    label: "מוזיקאי",
     icon: "Music",
     tools: [
       { id: "press-release", label: "הודעה לעיתונות", placeholder: "שם היצירה/אלבום, תאריך השקה, פרטים...", needsInput: true },
