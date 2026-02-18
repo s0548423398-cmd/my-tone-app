@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
@@ -28,6 +28,7 @@ import {
   AlertTriangle, Clock, XCircle, MessageSquare, Siren,
   HeartCrack, Wifi, CalendarX, TrendingUp, MessageSquareDashed,
   ThermometerSun, LogOut, BellRing, ShieldCheck, HandMetal,
+  ArrowRight, RotateCw,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -157,7 +158,6 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<ToneTab>("professional");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
-  const [showResult, setShowResult] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -173,7 +173,8 @@ export default function Home() {
   const [englishOutput, setEnglishOutput] = useState("");
   const [selectedWritingStyles, setSelectedWritingStyles] = useState<string[]>([]);
   const [customWritingStyle, setCustomWritingStyle] = useState("");
-  const outputRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<"input" | "result">("input");
+  const [resultFadeIn, setResultFadeIn] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
 
@@ -232,13 +233,6 @@ export default function Home() {
     } catch {}
   }, [appUrl]);
 
-  useEffect(() => {
-    if (outputText) {
-      setShowResult(false);
-      const t = requestAnimationFrame(() => setShowResult(true));
-      return () => cancelAnimationFrame(t);
-    }
-  }, [outputText]);
 
   const addToHistory = (text: string, toneLabel: string) => {
     const entry: HistoryEntry = {
@@ -278,9 +272,12 @@ export default function Home() {
       const tone = tones.find((t) => t.id === selectedTone);
       addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
       addToGlobalHistory(data.rewrittenText, "rewrite", tone?.hebrewLabel || "שכתוב");
-      setTimeout(() => {
-        outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 100);
+      setResultFadeIn(false);
+      setViewMode("result");
+      window.scrollTo({ top: 0 });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setResultFadeIn(true));
+      });
     },
     onError: (error: Error) => {
       toast({
@@ -391,9 +388,12 @@ export default function Home() {
     setOutputText(text);
     const tone = tones.find((t) => t.id === selectedTone);
     addToHistory(text, tone?.hebrewLabel || "ניתוח חברתי");
-    setTimeout(() => {
-      outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+    setResultFadeIn(false);
+    setViewMode("result");
+    window.scrollTo({ top: 0 });
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setResultFadeIn(true));
+    });
   };
 
   const handleCopyReply = async (text: string, idx: number) => {
@@ -473,6 +473,22 @@ export default function Home() {
     }
   };
 
+  const handleBackToEdit = () => {
+    setViewMode("input");
+    setResultFadeIn(false);
+  };
+
+  const handleStartNew = () => {
+    setInputText("");
+    setOutputText("");
+    setSelectedTone(null);
+    setAnalysisResult(null);
+    setEnglishOutput("");
+    setViewMode("input");
+    setResultFadeIn(false);
+    window.scrollTo({ top: 0 });
+  };
+
   const handleClear = () => {
     setInputText("");
     setOutputText("");
@@ -499,6 +515,236 @@ export default function Home() {
         onSelectTemplate={handleTemplateSelect}
       />
 
+      {rewriteMutation.isPending && (
+        <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm" data-testid="status-loading-fullscreen">
+          <div className="relative mb-6">
+            <div className="h-16 w-16 rounded-full border-4 border-blue-200 dark:border-blue-800" />
+            <Loader2 className="absolute inset-0 h-16 w-16 animate-spin text-blue-600" />
+          </div>
+          <p className="text-lg font-semibold text-foreground mb-1">
+            {appMode === "reply" ? "יוצר תשובה מושלמת..." : "משכתב את הטקסט..."}
+          </p>
+          <p className="text-sm text-muted-foreground">רק עוד רגע</p>
+        </div>
+      )}
+
+      {viewMode === "result" && outputText && (
+        <main
+          className={`mx-auto max-w-3xl px-4 py-6 min-h-[calc(100vh-80px)] transition-all duration-500 ease-out ${
+            resultFadeIn ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+          }`}
+          data-testid="result-view"
+        >
+          <div className="flex items-center justify-between gap-2 mb-6 flex-wrap" dir="rtl">
+            <Button
+              variant="outline"
+              onClick={handleBackToEdit}
+              data-testid="button-back-to-edit"
+            >
+              <ArrowRight className="h-4 w-4 ml-1.5" />
+              חזרה לעריכה
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleStartNew}
+              data-testid="button-start-new"
+            >
+              <RotateCw className="h-4 w-4 ml-1.5" />
+              התחלה חדשה
+            </Button>
+          </div>
+
+          {analysisResult && (
+            <Card className="overflow-visible mb-5 border-teal-200 dark:border-teal-700/40" data-testid="result-analysis">
+              <div className="p-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Eye className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                  <h3 className="font-bold text-sm text-foreground">{appMode === "reply" ? "ניתוח אינטליגנציה חברתית" : "ניתוח הטקסט"}</h3>
+                </div>
+                <p className="text-sm leading-relaxed text-muted-foreground" data-testid="result-subtext">{analysisResult.subtext_analysis}</p>
+                <div className="flex gap-4 mt-3" data-testid="result-vibe-scores">
+                  {[
+                    { label: "אגרסיביות", key: "aggression" as const, color: "text-red-500" },
+                    { label: "חמימות", key: "warmth" as const, color: "text-amber-500" },
+                    { label: "מקצועיות", key: "professionalism" as const, color: "text-blue-500" },
+                  ].map((vibe) => (
+                    <div key={vibe.key} className="flex items-center gap-1.5">
+                      <span className="text-xs text-muted-foreground">{vibe.label}:</span>
+                      <span className={`text-sm font-bold ${vibe.color}`}>{analysisResult.vibe_scores[vibe.key]}/10</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
+
+          <Card className="overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 mb-5" data-testid="result-output-card">
+            <div className="p-6">
+              <div className="mb-4 flex items-center justify-between gap-2 flex-wrap" dir="rtl">
+                {selectedTone && (
+                  <div className="flex items-center gap-2" data-testid="result-tone-label">
+                    {(() => {
+                      const tone = tones.find((t) => t.id === selectedTone);
+                      if (!tone) return null;
+                      const Icon = iconMap[tone.icon];
+                      const tabTones = tonesForTab(tone.tab);
+                      const idx = tabTones.indexOf(tone);
+                      const color = getMosaicColor(tone.tab, idx);
+                      const cs = mosaicStyles[color];
+                      return (
+                        <>
+                          {Icon && <Icon className={`h-4 w-4 ${cs.text} ${cs.darkText}`} />}
+                          <span className={`text-sm font-bold ${cs.text} ${cs.darkText}`}>
+                            {tone.hebrewLabel}
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      if (selectedTone) {
+                        const tone = tones.find(t => t.id === selectedTone);
+                        if (tone) handleToneClick(tone);
+                      }
+                    }}
+                    disabled={rewriteMutation.isPending || !selectedTone}
+                    data-testid="button-regenerate-result"
+                  >
+                    <RefreshCw className={`h-4 w-4 ml-1 ${rewriteMutation.isPending ? "animate-spin" : ""}`} />
+                    שינוי טקסט
+                  </Button>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => handleCopy()}
+                    data-testid="button-copy-result"
+                  >
+                    {copied ? (
+                      <Check className="h-4 w-4 ml-1.5" />
+                    ) : (
+                      <Copy className="h-4 w-4 ml-1.5" />
+                    )}
+                    {copied ? "הועתק!" : "העתק"}
+                  </Button>
+                </div>
+              </div>
+              <Textarea
+                value={outputText}
+                onChange={(e) => setOutputText(e.target.value)}
+                className="text-lg leading-loose text-right min-h-[200px] border-0 bg-transparent focus-visible:ring-0 resize-y"
+                dir="rtl"
+                data-testid="textarea-result-output"
+              />
+              <OutputActions
+                text={outputText}
+                showFavorite={false}
+                showEnglishPolisher={true}
+                onEnglishResult={(t) => setEnglishOutput(t)}
+                testIdSuffix="-result"
+              />
+              {englishOutput && (
+                <div className="mt-4 p-4 bg-muted/50 rounded-md" dir="ltr">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-result-english">{englishOutput}</p>
+                  <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-result-en" />
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <div className="space-y-3 mb-6" data-testid="result-quick-actions">
+            <div className="flex flex-wrap justify-center gap-2" dir="rtl">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleQuickRefine("קצר את הטקסט. שמור על המסר המרכזי אבל הפוך אותו לתמציתי וקצר יותר.")}
+                disabled={refineMutation.isPending}
+                data-testid="button-result-refine-shorter"
+              >
+                <Scissors className="h-4 w-4 ml-1" />
+                תקצר לי
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleQuickRefine("הרחב את הטקסט. הוסף פרטים, עומק ותוכן נוסף תוך שמירה על אותו טון וסגנון.")}
+                disabled={refineMutation.isPending}
+                data-testid="button-result-refine-longer"
+              >
+                <FileText className="h-4 w-4 ml-1" />
+                תאריך לי
+              </Button>
+              <Button
+                variant={showCustomDetails ? "default" : "outline"}
+                size="sm"
+                onClick={() => setShowCustomDetails(!showCustomDetails)}
+                disabled={refineMutation.isPending}
+                data-testid="button-result-refine-custom"
+              >
+                <Plus className="h-4 w-4 ml-1" />
+                הוסף פרטים
+              </Button>
+            </div>
+
+            {refineMutation.isPending && (
+              <div className="flex items-center justify-center gap-2 py-2">
+                <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                <span className="text-sm text-muted-foreground">משפר את הטקסט...</span>
+              </div>
+            )}
+
+            {showCustomDetails && (
+              <div className="flex items-center gap-2 mx-auto max-w-lg" dir="rtl" data-testid="result-custom-refine-area">
+                <input
+                  type="text"
+                  value={refinementText}
+                  onChange={(e) => setRefinementText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleCustomRefine();
+                    }
+                  }}
+                  placeholder="כתוב מה לשנות (למשל: 'תוסיף את השם דני' או 'תשנה את השעה ל-18:00')..."
+                  className="flex-1 rounded-md border px-3 py-2 text-sm bg-background placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring"
+                  disabled={refineMutation.isPending}
+                  data-testid="input-result-custom-refine"
+                />
+                <Button
+                  size="icon"
+                  onClick={handleCustomRefine}
+                  disabled={!refinementText.trim() || refineMutation.isPending}
+                  data-testid="button-result-send-refine"
+                >
+                  {refineMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <SendHorizontal className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="text-center pt-4 border-t">
+            <Button
+              variant="outline"
+              onClick={handleBackToEdit}
+              data-testid="button-back-to-edit-bottom"
+            >
+              <ArrowRight className="h-4 w-4 ml-1.5" />
+              חזרה לעריכה
+            </Button>
+          </div>
+        </main>
+      )}
+
+      {viewMode === "input" && (
       <main className="mx-auto max-w-5xl px-4 py-8">
         <div className="flex justify-end gap-2 mb-2 flex-wrap" dir="rtl">
           <Button
@@ -1057,186 +1303,13 @@ export default function Home() {
           </Tabs>
         </section>
 
-        {(outputText || rewriteMutation.isPending || refineMutation.isPending) && (
-          <section ref={outputRef} className="mb-10">
-            <Card className={`overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 transition-opacity duration-500 ${
-              showResult && !rewriteMutation.isPending ? "opacity-100" : rewriteMutation.isPending ? "opacity-100" : "opacity-0"
-            }`}>
-              {rewriteMutation.isPending ? (
-                <div className="flex flex-col items-center justify-center gap-4 py-16" data-testid="status-loading">
-                  <div className="relative">
-                    <div className="h-12 w-12 rounded-full border-4 border-blue-200 dark:border-blue-800" />
-                    <Loader2 className="absolute inset-0 h-12 w-12 animate-spin text-blue-600" />
-                  </div>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {appMode === "reply" ? "יוצר תשובה מושלמת..." : "משכתב את הטקסט..."}
-                  </p>
-                </div>
-              ) : (
-                <div className="p-6">
-                  <div className="mb-4 flex items-center justify-between gap-2 flex-wrap">
-                    {selectedTone && (
-                      <div className="flex items-center gap-2" data-testid="text-selected-tone">
-                        {(() => {
-                          const tone = tones.find((t) => t.id === selectedTone);
-                          if (!tone) return null;
-                          const Icon = iconMap[tone.icon];
-                          const tabTones = tonesForTab(tone.tab);
-                          const idx = tabTones.indexOf(tone);
-                          const color = getMosaicColor(tone.tab, idx);
-                          const cs = mosaicStyles[color];
-                          return (
-                            <>
-                              {Icon && <Icon className={`h-4 w-4 ${cs.text} ${cs.darkText}`} />}
-                              <span className={`text-sm font-bold ${cs.text} ${cs.darkText}`}>
-                                {tone.hebrewLabel}
-                              </span>
-                            </>
-                          );
-                        })()}
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          if (selectedTone) {
-                            const tone = tones.find(t => t.id === selectedTone);
-                            if (tone) handleToneClick(tone);
-                          }
-                        }}
-                        disabled={rewriteMutation.isPending || !selectedTone}
-                        data-testid="button-regenerate"
-                      >
-                        <RefreshCw className={`h-4 w-4 ml-1 ${rewriteMutation.isPending ? "animate-spin" : ""}`} />
-                        שינוי טקסט
-                      </Button>
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleCopy()}
-                        data-testid="button-copy"
-                      >
-                        {copied ? (
-                          <Check className="h-4 w-4 ml-1.5" />
-                        ) : (
-                          <Copy className="h-4 w-4 ml-1.5" />
-                        )}
-                        {copied ? "הועתק!" : "העתק"}
-                      </Button>
-                    </div>
-                  </div>
-                  <p
-                    className="whitespace-pre-wrap text-base leading-loose"
-                    dir="rtl"
-                    data-testid="text-output"
-                  >
-                    {outputText}
-                  </p>
-                  <OutputActions
-                    text={outputText}
-                    showFavorite={false}
-                    showEnglishPolisher={true}
-                    onEnglishResult={(t) => setEnglishOutput(t)}
-                    testIdSuffix="-rewrite"
-                  />
-                  {englishOutput && (
-                    <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
-                      <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-rewrite-english">{englishOutput}</p>
-                      <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-rewrite-en" />
-                    </div>
-                  )}
-                </div>
-              )}
-            </Card>
-
-            {outputText && !rewriteMutation.isPending && (
-              <div className="mt-4 space-y-3" data-testid="section-quick-actions">
-                <div className="flex flex-wrap justify-center gap-2" dir="rtl">
-                  <button
-                    onClick={() => handleQuickRefine("קצר את הטקסט. שמור על המסר המרכזי אבל הפוך אותו לתמציתי וקצר יותר.")}
-                    disabled={refineMutation.isPending}
-                    className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all hover:bg-blue-100 dark:hover:bg-slate-700 disabled:opacity-50"
-                    data-testid="button-refine-shorter"
-                  >
-                    <Scissors className="h-4 w-4" />
-                    תקצר לי
-                  </button>
-                  <button
-                    onClick={() => handleQuickRefine("הרחב את הטקסט. הוסף פרטים, עומק ותוכן נוסף תוך שמירה על אותו טון וסגנון.")}
-                    disabled={refineMutation.isPending}
-                    className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 transition-all hover:bg-blue-100 dark:hover:bg-slate-700 disabled:opacity-50"
-                    data-testid="button-refine-longer"
-                  >
-                    <FileText className="h-4 w-4" />
-                    תאריך לי
-                  </button>
-                  <button
-                    onClick={() => setShowCustomDetails(!showCustomDetails)}
-                    disabled={refineMutation.isPending}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all disabled:opacity-50 ${
-                      showCustomDetails
-                        ? "bg-blue-600 text-white shadow-md"
-                        : "bg-blue-50 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 hover:bg-blue-100 dark:hover:bg-slate-700"
-                    }`}
-                    data-testid="button-refine-custom"
-                  >
-                    <Plus className="h-4 w-4" />
-                    הוסף פרטים
-                  </button>
-                </div>
-
-                {refineMutation.isPending && (
-                  <div className="flex items-center justify-center gap-2 py-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                    <span className="text-sm text-muted-foreground">משפר את הטקסט...</span>
-                  </div>
-                )}
-
-                {showCustomDetails && (
-                  <div className="flex items-center gap-2 mx-auto max-w-lg" dir="rtl" data-testid="input-custom-refine-area">
-                    <input
-                      type="text"
-                      value={refinementText}
-                      onChange={(e) => setRefinementText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          handleCustomRefine();
-                        }
-                      }}
-                      placeholder="כתוב מה לשנות (למשל: 'תוסיף את השם דני' או 'תשנה את השעה ל-18:00')..."
-                      className="flex-1 rounded-lg border border-blue-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-500"
-                      disabled={refineMutation.isPending}
-                      data-testid="input-custom-refine"
-                    />
-                    <Button
-                      size="icon"
-                      onClick={handleCustomRefine}
-                      disabled={!refinementText.trim() || refineMutation.isPending}
-                      data-testid="button-send-refine"
-                    >
-                      {refineMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <SendHorizontal className="h-4 w-4" />
-                      )}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
         <footer className="py-8 text-center">
           <p className="text-xs text-muted-foreground/60">
             מופעל באמצעות Claude AI by Anthropic
           </p>
         </footer>
       </main>
+      )}
 
       <button
         onClick={() => setShowInstallModal(true)}

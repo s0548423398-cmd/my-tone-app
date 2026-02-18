@@ -80,6 +80,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-18: Result-Focused UI - viewMode state ("input"|"result") splits home page into distinct Input State and Result State; after AI rewrite, full-screen loading overlay transitions to clean Result View (max-w-3xl, fade-in animation) with: analysis card, hero editable textarea (text-lg), tone label, regenerate/copy buttons, OutputActions, quick refine actions, back-to-edit and start-new navigation; all input controls hidden in result mode; old inline output section removed
 - 2026-02-18: Panic Button Modal - Single "לחצן מצוקה" button opens modal with 16 emergency scenarios (late-meeting, cancel, criticism, rude-message, family-emergency, tech-issues, reject-date, deadline, decline-invitation, ask-raise, apologize, complain-service, sick-day, quit-group, follow-up, boundary-setting); 2-column grid; output below with regenerate + OutputActions
 - 2026-02-18: Style Mixer on Main Rewriter - Writing style chips (multi-select) + custom style input integrated into home page; styles passed to /api/rewrite and included in AI prompts
 - 2026-02-18: Removed visible history from home page - clean UI, users rely on Archive tab only
