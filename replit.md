@@ -80,7 +80,11 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
-- 2026-02-18: Utility & Retention Features - Panic Button (3 emergency quick-action scenarios), OutputActions shared component (WhatsApp share, copy with toast, English polisher), Global History system (10 recent + unlimited favorites in localStorage), Reminders page (add/edit/delete with countdown), Archive page (History/Favorites tabs with expand/collapse), English translation display inline below Hebrew output in all modules, Navigation updated with Reminders + Archive tabs
+- 2026-02-18: Panic Button Modal - Single "לחצן מצוקה" button opens modal with 16 emergency scenarios (late-meeting, cancel, criticism, rude-message, family-emergency, tech-issues, reject-date, deadline, decline-invitation, ask-raise, apologize, complain-service, sick-day, quit-group, follow-up, boundary-setting); 2-column grid; output below with regenerate + OutputActions
+- 2026-02-18: Style Mixer on Main Rewriter - Writing style chips (multi-select) + custom style input integrated into home page; styles passed to /api/rewrite and included in AI prompts
+- 2026-02-18: Removed visible history from home page - clean UI, users rely on Archive tab only
+- 2026-02-18: UI Polish - Template + Panic buttons right-aligned in RTL row; "שינוי טקסט" button standardized across all modules (rewrite, greetings, expert, panic)
+- 2026-02-18: Utility & Retention Features - OutputActions shared component (WhatsApp share, copy with toast, English polisher), Global History system (10 recent + unlimited favorites in localStorage), Reminders page (add/edit/delete with countdown), Archive page (History/Favorites tabs with expand/collapse), English translation display inline below Hebrew output in all modules, Navigation updated with Reminders + Archive tabs
 - 2026-02-18: Auto-Generation Mode - Input text now optional in both Greetings and Professional modules; AI generates from scratch if no input provided; outputs are editable Textareas for user tweaks before copying; "בחר תבנית" button replaced hamburger icon on home page
 - 2026-02-18: Unified Style Engine - StyleMixer component (multi-select style chips, custom style input, length toggle) shared across Greetings and Expert modules; "אישור" confirm button triggers generation; AI prompts combine context + task + styles + custom style + length
 - 2026-02-18: Renamed Artist profession to Musician in Professional Hub
