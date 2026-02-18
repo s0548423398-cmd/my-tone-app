@@ -179,6 +179,9 @@ export default function Home() {
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
 
+  const preVoiceTextRef = useRef("");
+  const voiceBufferRef = useRef("");
+
   const toggleVoiceDictation = useCallback(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -192,31 +195,32 @@ export default function Home() {
       return;
     }
 
+    preVoiceTextRef.current = inputText;
+    voiceBufferRef.current = "";
+
     const recognition = new SpeechRecognition();
     recognition.lang = "he-IL";
     recognition.continuous = true;
     recognition.interimResults = true;
-
-    let finalTranscript = "";
 
     recognition.onstart = () => {
       setIsListening(true);
     };
 
     recognition.onresult = (event: any) => {
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
+      let finalPart = "";
+      let interimPart = "";
+      for (let i = 0; i < event.results.length; i++) {
         if (event.results[i].isFinal) {
-          finalTranscript += transcript + " ";
+          finalPart += event.results[i][0].transcript + " ";
         } else {
-          interim += transcript;
+          interimPart += event.results[i][0].transcript;
         }
       }
-      setInputText((prev) => {
-        const base = prev.endsWith(" ") || prev === "" ? prev : prev + " ";
-        return (base + finalTranscript + interim).trimStart();
-      });
+      voiceBufferRef.current = (finalPart + interimPart).trim();
+      const base = preVoiceTextRef.current;
+      const separator = base && !base.endsWith(" ") && voiceBufferRef.current ? " " : "";
+      setInputText(base + separator + voiceBufferRef.current);
     };
 
     recognition.onerror = (event: any) => {
@@ -233,7 +237,7 @@ export default function Home() {
 
     recognitionRef.current = recognition;
     recognition.start();
-  }, [isListening, toast]);
+  }, [isListening, toast, inputText]);
 
   useEffect(() => {
     return () => {
@@ -976,19 +980,21 @@ export default function Home() {
                   dir="rtl"
                   data-testid="input-text"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={toggleVoiceDictation}
-                  className={`absolute left-3 bottom-3 flex items-center justify-center w-9 h-9 rounded-full transition-all duration-200 ${
+                  className={`absolute left-3 bottom-3 rounded-full transition-all duration-200 ${
                     isListening
-                      ? "bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30"
-                      : "text-[#0A5C99] dark:text-blue-400 hover:bg-[#0A5C99]/10 dark:hover:bg-blue-400/10"
+                      ? "bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30 no-default-hover-elevate"
+                      : "text-[#0A5C99] dark:text-blue-400"
                   }`}
                   title={isListening ? "לחצו לעצור הקלטה" : "לחצו להקלטת קול"}
                   data-testid="button-voice-dictation"
                 >
                   <Mic className="h-5 w-5" />
-                </button>
+                </Button>
               </div>
             </div>
             {appMode === "reply" && (
