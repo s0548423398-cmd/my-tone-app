@@ -16,7 +16,7 @@ import {
   Eraser, FlaskConical, Building2, Headphones, UserCheck,
   BookText, ScrollText, Music, Minus, Newspaper, Brain,
   Compass, Sunrise, SearchCheck, Megaphone, Zap, Star,
-  Smartphone, Swords, Theater, Menu, Trash2, RotateCcw,
+  Smartphone, Swords, Theater, Trash2, RotateCcw,
   Users, UserCog, Building, MessageSquareReply, PenTool,
   User, PenLine, Mic, Volume2, BookMarked, Monitor, ChevronDown,
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
@@ -469,14 +469,14 @@ export default function Home() {
       />
 
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <div className="flex justify-end mb-2">
+        <div className="flex justify-start mb-2">
           <Button
             variant="outline"
-            size="icon"
             onClick={() => setSidebarOpen(true)}
-            data-testid="button-hamburger"
+            data-testid="button-template-open"
           >
-            <Menu className="h-5 w-5" />
+            <FileText className="h-4 w-4" />
+            בחר תבנית
           </Button>
         </div>
         <section className="mb-6">
