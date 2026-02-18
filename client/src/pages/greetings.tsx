@@ -187,7 +187,7 @@ export default function Greetings() {
         <Card className="p-6">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
             <h3 className="text-sm font-semibold text-muted-foreground">
-              {selectedEventData ? `ברכת ${selectedEventData.label}` : "הברכה שלכם"}
+              {selectedEventData ? `ברכת ${selectedEventData.label}` : "הברכה שלכם"} - ניתן לערוך לפני העתקה
             </h3>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={handleRegenerate} disabled={greetingMutation.isPending} data-testid="button-regenerate">
@@ -200,13 +200,13 @@ export default function Greetings() {
               </Button>
             </div>
           </div>
-          <div
-            className="text-base leading-relaxed whitespace-pre-wrap text-right"
+          <Textarea
+            value={outputText}
+            onChange={(e) => setOutputText(e.target.value)}
+            className="text-base leading-relaxed text-right min-h-[150px]"
             dir="rtl"
-            data-testid="text-greeting-output"
-          >
-            {outputText}
-          </div>
+            data-testid="textarea-greeting-output"
+          />
         </Card>
       )}
     </div>

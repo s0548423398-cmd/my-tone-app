@@ -79,14 +79,10 @@ export default function Expert() {
 
   const handleConfirm = () => {
     if (!selectedProfession || !selectedTool) return;
-    if (!inputText.trim()) {
-      toast({ title: "נא להזין טקסט", variant: "destructive" });
-      return;
-    }
     toolMutation.mutate({
       professionId: selectedProfession.id,
       toolId: selectedTool.id,
-      inputText: inputText.trim(),
+      inputText: inputText.trim() || "",
       styles: selectedStyles.length > 0 ? selectedStyles : undefined,
       customStyle: customStyle.trim() || undefined,
       length,
@@ -220,13 +216,16 @@ export default function Expert() {
       </div>
 
       <Card className="p-6 mb-4">
+        <label className="block text-sm font-semibold mb-2 text-foreground">
+          טקסט חופשי (אופציונלי)
+        </label>
         <Textarea
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder={selectedTool.placeholder}
+          placeholder={`${selectedTool.placeholder}\n\nאפשר גם להשאיר ריק - ונייצר טיוטה מקצועית מאפס`}
           className="resize-none text-right"
           dir="rtl"
-          rows={5}
+          rows={4}
           data-testid="textarea-tool-input"
         />
         <div className="mt-2 text-xs text-muted-foreground text-left">
@@ -244,7 +243,7 @@ export default function Expert() {
           onLengthChange={setLength}
           onConfirm={handleConfirm}
           isLoading={toolMutation.isPending}
-          disabled={!inputText.trim()}
+          disabled={false}
         />
       </div>
 
@@ -252,20 +251,20 @@ export default function Expert() {
         <Card className="p-6" ref={outputRef}>
           <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
             <h3 className="text-sm font-semibold text-muted-foreground">
-              תוצאה
+              תוצאה - ניתן לערוך לפני העתקה
             </h3>
             <Button variant="outline" size="sm" onClick={handleCopy} data-testid="button-copy-tool-output">
               {copied ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
               {copied ? "הועתק" : "העתק"}
             </Button>
           </div>
-          <div
-            className="text-base leading-relaxed whitespace-pre-wrap text-right"
+          <Textarea
+            value={outputText}
+            onChange={(e) => setOutputText(e.target.value)}
+            className="text-base leading-relaxed text-right min-h-[150px]"
             dir="rtl"
-            data-testid="text-tool-output"
-          >
-            {outputText}
-          </div>
+            data-testid="textarea-tool-output"
+          />
         </Card>
       )}
     </div>

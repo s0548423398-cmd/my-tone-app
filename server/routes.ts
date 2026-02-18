@@ -526,10 +526,7 @@ ${text}${intentContext}${styleReference}`;
       if (!toolId || typeof toolId !== "string") {
         return res.status(400).json({ message: "נא לבחור כלי" });
       }
-      if (!inputText || typeof inputText !== "string" || inputText.trim().length === 0) {
-        return res.status(400).json({ message: "נא להזין טקסט" });
-      }
-      if (inputText.length > 5000) {
+      if (inputText && typeof inputText === "string" && inputText.length > 5000) {
         return res.status(400).json({ message: "הטקסט ארוך מדי (מקסימום 5000 תווים)" });
       }
 
@@ -641,7 +638,10 @@ ${text}${intentContext}${styleReference}`;
 - החזר רק את התוצאה, ללא הסברים או הערות מיותרות
 - כתוב בצורה מעשית ומוכנה לשימוש מיידי${styleInstruction}`;
 
-      const userContent = `${toolPrompt}\n\nהקלט:\n${inputText}`;
+      const hasInput = inputText && typeof inputText === "string" && inputText.trim().length > 0;
+      const userContent = hasInput
+        ? `${toolPrompt}\n\nהקלט מהמשתמש (השתמש בו כבסיס והנחיה):\n${inputText}`
+        : `${toolPrompt}\n\nאין קלט ספציפי מהמשתמש. צור תוכן מקצועי ומוכן לשימוש מאפס, על בסיס מטרת הכלי בלבד.`;
 
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
