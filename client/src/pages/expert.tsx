@@ -3,7 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { professions, type Profession, type ProfessionTool } from "@/lib/professions";
 import { type LengthOption } from "@/lib/styles";
+import { addToGlobalHistory } from "@/lib/history";
 import StyleMixer from "@/components/style-mixer";
+import OutputActions from "@/components/output-actions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +43,7 @@ export default function Expert() {
   const [customStyle, setCustomStyle] = useState("");
   const [length, setLength] = useState<LengthOption>("normal");
   const [copied, setCopied] = useState(false);
+  const [englishOutput, setEnglishOutput] = useState("");
   const outputRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -51,6 +54,9 @@ export default function Expert() {
     },
     onSuccess: (data: { text: string }) => {
       setOutputText(data.text);
+      setEnglishOutput("");
+      const toolLabel = selectedTool?.label || "מומחה";
+      addToGlobalHistory(data.text, "expert", toolLabel);
       setTimeout(() => {
         outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 100);
@@ -283,6 +289,20 @@ export default function Expert() {
             dir="rtl"
             data-testid="textarea-tool-output"
           />
+          <OutputActions
+            text={outputText}
+            showFavorite={false}
+            showEnglishPolisher={true}
+            onEnglishResult={(t) => setEnglishOutput(t)}
+            testIdSuffix="-expert"
+          />
+          {englishOutput && (
+            <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
+              <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-expert-english">{englishOutput}</p>
+              <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-expert-en" />
+            </div>
+          )}
         </Card>
       )}
     </div>

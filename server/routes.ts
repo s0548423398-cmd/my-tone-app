@@ -661,5 +661,142 @@ ${text}${intentContext}${styleReference}`;
     }
   });
 
+  app.post("/api/panic", async (req, res) => {
+    try {
+      const { scenario } = req.body;
+
+      const scenarios: Record<string, { prompt: string; context: string }> = {
+        "late-meeting": {
+          prompt: "כתוב הודעה קצרה, מנומסת ומקצועית של אדם שמאחר לפגישה. ההודעה צריכה לכלול התנצלות, הסבר קצר (בלי תירוצים מוגזמים), וציון שעת הגעה משוערת.",
+          context: "איחור לפגישה",
+        },
+        "last-minute-cancel": {
+          prompt: "כתוב הודעת ביטול ברגע האחרון מנומסת ומקצועית. ההודעה צריכה לכלול התנצלות כנה, סיבה קצרה (בלי פירוט מוגזם), הצעה לקביעת מועד חלופי, ותודה על ההבנה.",
+          context: "ביטול ברגע האחרון",
+        },
+        "response-criticism": {
+          prompt: "כתוב תגובה מנומסת, מקצועית ואסרטיבית לביקורת. התגובה צריכה להכיר בנקודה שהועלתה, להביע פתיחות לשיפור, ולשמור על כבוד הדדי. אל תהיה מתגונן או תוקפני.",
+          context: "תגובה לביקורת",
+        },
+      };
+
+      const selected = scenarios[scenario];
+      if (!selected) {
+        return res.status(400).json({ message: "תרחיש לא תקין" });
+      }
+
+      const systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך ליצור הודעות מוכנות לשימוש מיידי.
+כללים:
+- כתוב אך ורק בעברית
+- ההודעה צריכה להיות קצרה, ישירה ומנומסת
+- כתוב הודעה שאפשר לשלוח מיד בלי עריכה
+- מקסימום 3-4 משפטים
+- החזר רק את ההודעה, ללא הסברים או הערות`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 512,
+        system: systemPrompt,
+        messages: [{ role: "user", content: selected.prompt }],
+      });
+
+      const text = message.content[0].type === "text" ? message.content[0].text : "";
+      return res.json({ text, context: selected.context });
+    } catch (error: any) {
+      console.error("Panic error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה. נסו שוב." });
+    }
+  });
+
+  app.post("/api/polish-english", async (req, res) => {
+    try {
+      const { text, style = "professional" } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין טקסט" });
+      }
+
+      if (text.length > 5000) {
+        return res.status(400).json({ message: "הטקסט ארוך מדי (מקסימום 5000 תווים)" });
+      }
+
+      const styleInstruction = style === "casual"
+        ? "Write in a warm, friendly, conversational tone. Use contractions and natural everyday language."
+        : "Write in a polished, professional, and clear tone. Use precise vocabulary and proper grammar.";
+
+      const systemPrompt = `You are a professional translator and editor. Your task is to translate Hebrew text into high-quality, native-sounding English.
+Rules:
+- Translate the Hebrew text into fluent, natural English
+- ${styleInstruction}
+- Preserve the original meaning, intent, and emotional tone
+- The result should read as if written by a native English speaker, not as a translation
+- Fix any awkward phrasing or literal translations
+- Return only the English text, no explanations or notes`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `Translate and polish the following Hebrew text into high-quality English:\n\n${text}` }],
+      });
+
+      const result = message.content[0].type === "text" ? message.content[0].text : "";
+      return res.json({ text: result });
+    } catch (error: any) {
+      console.error("Polish English error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בתרגום. נסו שוב." });
+    }
+  });
+
+  app.post("/api/reminder-greeting", async (req, res) => {
+    try {
+      const { name, relationship, eventType } = req.body;
+
+      if (!name || typeof name !== "string") {
+        return res.status(400).json({ message: "נא להזין שם" });
+      }
+
+      const relationshipLabels: Record<string, string> = {
+        mother: "אמא", father: "אבא", partner: "בן/בת זוג", child: "ילד/ה",
+        sibling: "אח/ות", friend: "חבר/ה", boss: "בוס / מנהל", colleague: "עמית/ה",
+        grandparent: "סבא/סבתא", other: "מכר/ה",
+      };
+
+      const relLabel = relationshipLabels[relationship] || "מכר/ה";
+      const event = eventType || "יום הולדת";
+
+      const systemPrompt = `אתה כותב ברכות מקצועי בעברית. תפקידך ליצור ברכה חמה, מקורית ואישית.
+כללים:
+- כתוב אך ורק בעברית
+- הברכה צריכה להיות חמה, אישית ומקורית
+- פנה בשם הנמען
+- התאם את הטון לסוג היחסים
+- כתוב באורך סביר ומאוזן
+- החזר רק את הברכה עצמה, ללא הסברים`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1024,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `כתוב ברכת ${event} ל${name} (${relLabel}).` }],
+      });
+
+      const text = message.content[0].type === "text" ? message.content[0].text : "";
+      return res.json({ text });
+    } catch (error: any) {
+      console.error("Reminder greeting error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה. נסו שוב." });
+    }
+  });
+
   return httpServer;
 }

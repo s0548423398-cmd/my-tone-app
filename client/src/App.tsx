@@ -8,8 +8,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import Home from "@/pages/home";
 import Greetings from "@/pages/greetings";
 import Expert from "@/pages/expert";
+import Reminders from "@/pages/reminders";
+import Archive from "@/pages/archive";
 import NotFound from "@/pages/not-found";
-import { PenTool, Gift, Briefcase } from "lucide-react";
+import { PenTool, Gift, Briefcase, CalendarHeart, Archive as ArchiveIcon } from "lucide-react";
 import logoImg from "@assets/צילום_מסך_2026-02-17_174533_1771343146797.png";
 
 function NavLink({ href, label, icon: Icon, isActive }: { href: string; label: string; icon: typeof PenTool; isActive: boolean }) {
@@ -59,10 +61,12 @@ function Layout({ children }: { children: React.ReactNode }) {
               <ThemeToggle />
             </div>
           </div>
-          <nav className="flex items-center justify-center gap-2 pb-3" data-testid="nav-main">
+          <nav className="flex items-center justify-center gap-2 pb-3 flex-wrap" data-testid="nav-main">
             <NavLink href="/" label="שכתוב" icon={PenTool} isActive={location === "/"} />
             <NavLink href="/greetings" label="ברכות" icon={Gift} isActive={location === "/greetings"} />
             <NavLink href="/expert" label="מומחה" icon={Briefcase} isActive={location === "/expert"} />
+            <NavLink href="/reminders" label="תזכורות" icon={CalendarHeart} isActive={location === "/reminders"} />
+            <NavLink href="/archive" label="ארכיון" icon={ArchiveIcon} isActive={location === "/archive"} />
           </nav>
         </div>
       </header>
@@ -77,6 +81,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/greetings" component={Greetings} />
       <Route path="/expert" component={Expert} />
+      <Route path="/reminders" component={Reminders} />
+      <Route path="/archive" component={Archive} />
       <Route component={NotFound} />
     </Switch>
   );

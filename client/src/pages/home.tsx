@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
+import { addToGlobalHistory } from "@/lib/history";
+import OutputActions from "@/components/output-actions";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ import {
   HeadphonesIcon, School, UserRound, Home as HomeIcon, UtensilsCrossed,
   Dumbbell, Banknote, Palette, Stethoscope, Wrench,
   Download, Link, X, SendHorizontal, Scissors, FileText, Plus, Eye,
+  AlertTriangle, Clock, XCircle, MessageSquare,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -44,15 +47,15 @@ type PersonaOption = "general" | "blogger" | "journalist" | "marketer" | "academ
 type GenderOption = "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female";
 
 const genderOptions: { value: GenderOption; label: string }[] = [
-  { value: "neutral", label: "\u{1F465} \u05DB\u05DC\u05DC\u05D9 / \u05E8\u05D1\u05D9\u05DD" },
-  { value: "male-to-female", label: "\u{1F468} \u27A4 \u{1F469} (\u05D2\u05D1\u05E8 \u05DC\u05D0\u05D9\u05E9\u05D4)" },
-  { value: "female-to-male", label: "\u{1F469} \u27A4 \u{1F468} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05D2\u05D1\u05E8)" },
-  { value: "male-to-male", label: "\u{1F468} \u27A4 \u{1F468} (\u05D2\u05D1\u05E8 \u05DC\u05D2\u05D1\u05E8)" },
-  { value: "female-to-female", label: "\u{1F469} \u27A4 \u{1F469} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05D0\u05D9\u05E9\u05D4)" },
-  { value: "male-to-plural", label: "\u{1F468} \u27A4 \u{1F465} (\u05D2\u05D1\u05E8 \u05DC\u05E8\u05D1\u05D9\u05DD)" },
-  { value: "female-to-plural", label: "\u{1F469} \u27A4 \u{1F465} (\u05D0\u05D9\u05E9\u05D4 \u05DC\u05E8\u05D1\u05D9\u05DD)" },
-  { value: "plural-to-male", label: "\u{1F465} \u27A4 \u{1F468} (\u05E8\u05D1\u05D9\u05DD \u05DC\u05D2\u05D1\u05E8)" },
-  { value: "plural-to-female", label: "\u{1F465} \u27A4 \u{1F469} (\u05E8\u05D1\u05D9\u05DD \u05DC\u05D0\u05D9\u05E9\u05D4)" },
+  { value: "neutral", label: "כללי / רבים" },
+  { value: "male-to-female", label: "גבר לאישה" },
+  { value: "female-to-male", label: "אישה לגבר" },
+  { value: "male-to-male", label: "גבר לגבר" },
+  { value: "female-to-female", label: "אישה לאישה" },
+  { value: "male-to-plural", label: "גבר לרבים" },
+  { value: "female-to-plural", label: "אישה לרבים" },
+  { value: "plural-to-male", label: "רבים לגבר" },
+  { value: "plural-to-female", label: "רבים לאישה" },
 ];
 
 const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
@@ -160,6 +163,10 @@ export default function Home() {
   const [showStyleSync, setShowStyleSync] = useState(false);
   const [newStyleExample, setNewStyleExample] = useState("");
   const [copiedReplyIdx, setCopiedReplyIdx] = useState<number | null>(null);
+  const [panicOutput, setPanicOutput] = useState("");
+  const [panicLabel, setPanicLabel] = useState("");
+  const [activePanicScenario, setActivePanicScenario] = useState("");
+  const [englishOutput, setEnglishOutput] = useState("");
   const outputRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { toast } = useToast();
@@ -261,8 +268,10 @@ export default function Home() {
     },
     onSuccess: (data: { rewrittenText: string }) => {
       setOutputText(data.rewrittenText);
+      setEnglishOutput("");
       const tone = tones.find((t) => t.id === selectedTone);
       addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
+      addToGlobalHistory(data.rewrittenText, "rewrite", tone?.hebrewLabel || "שכתוב");
       setTimeout(() => {
         outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 100);
@@ -340,6 +349,22 @@ export default function Home() {
         description: error.message || "אירעה שגיאה בניתוח ההודעה",
         variant: "destructive",
       });
+    },
+  });
+
+  const panicMutation = useMutation({
+    mutationFn: async (payload: { scenario: string }) => {
+      const res = await apiRequest("POST", "/api/panic", payload);
+      return res.json();
+    },
+    onSuccess: (data: { text: string; context: string }) => {
+      setPanicOutput(data.text);
+      setPanicLabel(data.context);
+      addToGlobalHistory(data.text, "panic", data.context);
+      addToHistory(data.text, data.context);
+    },
+    onError: (error: Error) => {
+      toast({ title: "שגיאה", description: error.message, variant: "destructive" });
     },
   });
 
@@ -479,6 +504,74 @@ export default function Home() {
             בחר תבנית
           </Button>
         </div>
+
+        <section className="mb-6" data-testid="section-panic">
+          <div className="flex flex-wrap justify-center gap-2" dir="rtl">
+            {[
+              { id: "late-meeting", label: "איחור לפגישה", icon: Clock },
+              { id: "last-minute-cancel", label: "ביטול ברגע האחרון", icon: XCircle },
+              { id: "response-criticism", label: "תגובה לביקורת", icon: MessageSquare },
+            ].map((item) => (
+              <Button
+                key={item.id}
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPanicOutput("");
+                  setEnglishOutput("");
+                  setActivePanicScenario(item.id);
+                  panicMutation.mutate({ scenario: item.id });
+                }}
+                disabled={panicMutation.isPending}
+                className="border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 bg-red-50/50 dark:bg-red-950/20"
+                data-testid={`button-panic-${item.id}`}
+              >
+                {panicMutation.isPending && activePanicScenario === item.id ? (
+                  <Loader2 className="h-4 w-4 ml-1.5 animate-spin" />
+                ) : (
+                  <item.icon className="h-4 w-4 ml-1.5" />
+                )}
+                {item.label}
+              </Button>
+            ))}
+          </div>
+          {panicMutation.isPending && (
+            <div className="flex items-center justify-center gap-2 py-4">
+              <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+              <span className="text-sm text-muted-foreground">יוצר הודעה מהירה...</span>
+            </div>
+          )}
+          {panicOutput && !panicMutation.isPending && (
+            <Card className="mt-3 p-5">
+              <div className="flex items-center gap-2 mb-2" dir="rtl">
+                <AlertTriangle className="h-4 w-4 text-red-500" />
+                <span className="text-sm font-semibold text-muted-foreground">{panicLabel}</span>
+              </div>
+              <Textarea
+                value={panicOutput}
+                onChange={(e) => setPanicOutput(e.target.value)}
+                className="text-base leading-relaxed text-right min-h-[80px]"
+                dir="rtl"
+                data-testid="textarea-panic-output"
+              />
+              <OutputActions
+                text={panicOutput}
+                showFavorite={false}
+                showEnglishPolisher={true}
+                onEnglishResult={(t) => setEnglishOutput(t)}
+                testIdSuffix="-panic"
+              />
+              {englishOutput && (
+                <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-english-output">{englishOutput}</p>
+                  <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-panic-en" />
+                </div>
+              )}
+            </Card>
+          )}
+        </section>
+
         <section className="mb-6">
           <div className="flex justify-center mb-5" data-testid="control-mode">
             <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
@@ -1000,6 +1093,20 @@ export default function Home() {
                   >
                     {outputText}
                   </p>
+                  <OutputActions
+                    text={outputText}
+                    showFavorite={false}
+                    showEnglishPolisher={true}
+                    onEnglishResult={(t) => setEnglishOutput(t)}
+                    testIdSuffix="-rewrite"
+                  />
+                  {englishOutput && (
+                    <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
+                      <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-rewrite-english">{englishOutput}</p>
+                      <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-rewrite-en" />
+                    </div>
+                  )}
                 </div>
               )}
             </Card>

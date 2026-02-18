@@ -80,6 +80,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-18: Utility & Retention Features - Panic Button (3 emergency quick-action scenarios), OutputActions shared component (WhatsApp share, copy with toast, English polisher), Global History system (10 recent + unlimited favorites in localStorage), Reminders page (add/edit/delete with countdown), Archive page (History/Favorites tabs with expand/collapse), English translation display inline below Hebrew output in all modules, Navigation updated with Reminders + Archive tabs
 - 2026-02-18: Auto-Generation Mode - Input text now optional in both Greetings and Professional modules; AI generates from scratch if no input provided; outputs are editable Textareas for user tweaks before copying; "בחר תבנית" button replaced hamburger icon on home page
 - 2026-02-18: Unified Style Engine - StyleMixer component (multi-select style chips, custom style input, length toggle) shared across Greetings and Expert modules; "אישור" confirm button triggers generation; AI prompts combine context + task + styles + custom style + length
 - 2026-02-18: Renamed Artist profession to Musician in Professional Hub

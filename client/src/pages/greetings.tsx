@@ -3,7 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { holidayEvents, recipients } from "@/lib/holidays";
 import { type LengthOption } from "@/lib/styles";
+import { addToGlobalHistory } from "@/lib/history";
 import StyleMixer from "@/components/style-mixer";
+import OutputActions from "@/components/output-actions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +35,8 @@ export default function Greetings() {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
+  const [englishOutput, setEnglishOutput] = useState("");
+
   const greetingMutation = useMutation({
     mutationFn: async (payload: { eventId: string; recipientId: string; extra?: string; styles?: string[]; customStyle?: string; length?: string }) => {
       const res = await apiRequest("POST", "/api/greeting", payload);
@@ -40,6 +44,9 @@ export default function Greetings() {
     },
     onSuccess: (data: { text: string }) => {
       setOutputText(data.text);
+      setEnglishOutput("");
+      const ev = holidayEvents.find(e => e.id === selectedEvent);
+      addToGlobalHistory(data.text, "greeting", ev?.label || "ברכה");
     },
     onError: (error: Error) => {
       toast({
@@ -207,6 +214,20 @@ export default function Greetings() {
             dir="rtl"
             data-testid="textarea-greeting-output"
           />
+          <OutputActions
+            text={outputText}
+            showFavorite={false}
+            showEnglishPolisher={true}
+            onEnglishResult={(t) => setEnglishOutput(t)}
+            testIdSuffix="-greeting"
+          />
+          {englishOutput && (
+            <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
+              <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-greeting-english">{englishOutput}</p>
+              <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-greeting-en" />
+            </div>
+          )}
         </Card>
       )}
     </div>
