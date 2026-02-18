@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { addToGlobalHistory } from "@/lib/history";
-import { writingStyles } from "@/lib/styles";
+
 import OutputActions from "@/components/output-actions";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -147,7 +147,7 @@ function saveStyleExamples(examples: string[]) {
 export default function Home() {
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
-  const [selectedTone, setSelectedTone] = useState<string | null>(null);
+  const [selectedTones, setSelectedTones] = useState<string[]>([]);
   const [selectedLength, setSelectedLength] = useState<LengthOption>("normal");
   const [selectedAudience, setSelectedAudience] = useState<AudienceOption | null>(null);
   const [selectedPersona, setSelectedPersona] = useState<PersonaOption>("general");
@@ -171,7 +171,6 @@ export default function Home() {
   const [activePanicScenario, setActivePanicScenario] = useState("");
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [englishOutput, setEnglishOutput] = useState("");
-  const [selectedWritingStyles, setSelectedWritingStyles] = useState<string[]>([]);
   const [customWritingStyle, setCustomWritingStyle] = useState("");
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
@@ -254,7 +253,7 @@ export default function Home() {
   const handleTemplateSelect = (text: string) => {
     setInputText(text);
     setOutputText("");
-    setSelectedTone(null);
+    setSelectedTones([]);
     setTimeout(() => {
       textareaRef.current?.focus();
       textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -262,14 +261,14 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples, styles, customStyle }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; styles?: string[]; customStyle?: string }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples, styles, customStyle });
+    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples, customStyle }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; customStyle?: string }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples, customStyle });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
       setOutputText(data.rewrittenText);
       setEnglishOutput("");
-      const tone = tones.find((t) => t.id === selectedTone);
+      const tone = tones.find((t) => t.id === selectedTones[0]);
       addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
       addToGlobalHistory(data.rewrittenText, "rewrite", tone?.hebrewLabel || "שכתוב");
       setResultFadeIn(false);
@@ -314,7 +313,7 @@ export default function Home() {
       const res = await apiRequest("POST", "/api/refine", {
         previousOutput,
         refinementRequest,
-        toneId: selectedTone,
+        toneId: selectedTones[0] || undefined,
         persona: selectedPersona,
         gender: selectedGender,
       });
@@ -324,7 +323,7 @@ export default function Home() {
       setOutputText(data.refinedText);
       setRefinementText("");
       setShowCustomDetails(false);
-      const tone = tones.find((t) => t.id === selectedTone);
+      const tone = tones.find((t) => t.id === selectedTones[0]);
       addToHistory(data.refinedText, tone?.hebrewLabel || "");
     },
     onError: (error: Error) => {
@@ -386,7 +385,7 @@ export default function Home() {
 
   const handleUseReplyOption = (text: string) => {
     setOutputText(text);
-    const tone = tones.find((t) => t.id === selectedTone);
+    const tone = tones.find((t) => t.id === selectedTones[0]);
     addToHistory(text, tone?.hebrewLabel || "ניתוח חברתי");
     setResultFadeIn(false);
     setViewMode("result");
@@ -436,19 +435,32 @@ export default function Home() {
     refineMutation.mutate({ previousOutput: outputText, refinementRequest: refinementText });
   };
 
-  const handleToneClick = (tone: Tone) => {
+  const handleToneToggle = (tone: Tone) => {
+    setSelectedTones((prev) =>
+      prev.includes(tone.id)
+        ? prev.filter((id) => id !== tone.id)
+        : [...prev, tone.id]
+    );
+  };
+
+  const handleConfirm = () => {
     if (!inputText.trim()) {
       toast({
         title: "שימו לב",
-        description: "אנא הכניסו טקסט לפני שבוחרים טון",
+        description: "אנא הכניסו טקסט לפני השליחה",
       });
       return;
     }
-    setSelectedTone(tone.id);
-    rewriteMutation.mutate({ text: inputText, toneId: tone.id, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, styles: selectedWritingStyles.length > 0 ? selectedWritingStyles : undefined, customStyle: customWritingStyle.trim() || undefined });
-    if (appMode === "rewrite" && inputText.trim()) {
-      analyzeMutation.mutate({ text: inputText, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: "rewrite" });
+    if (selectedTones.length === 0) {
+      toast({
+        title: "שימו לב",
+        description: "אנא בחרו לפחות טון אחד",
+      });
+      return;
     }
+    const primaryToneId = selectedTones[0];
+    rewriteMutation.mutate({ text: inputText, toneId: primaryToneId, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
+    analyzeMutation.mutate({ text: inputText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
   };
 
   const handleEnhance = () => {
@@ -481,7 +493,7 @@ export default function Home() {
   const handleStartNew = () => {
     setInputText("");
     setOutputText("");
-    setSelectedTone(null);
+    setSelectedTones([]);
     setAnalysisResult(null);
     setEnglishOutput("");
     setViewMode("input");
@@ -492,14 +504,14 @@ export default function Home() {
   const handleClear = () => {
     setInputText("");
     setOutputText("");
-    setSelectedTone(null);
+    setSelectedTones([]);
     setAnalysisResult(null);
   };
 
   const handleReuse = (text: string) => {
     setInputText(text);
     setOutputText("");
-    setSelectedTone(null);
+    setSelectedTones([]);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -581,10 +593,10 @@ export default function Home() {
           <Card className="overflow-visible shadow-lg border-0 bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 mb-5" data-testid="result-output-card">
             <div className="p-6">
               <div className="mb-4 flex items-center justify-between gap-2 flex-wrap" dir="rtl">
-                {selectedTone && (
+                {selectedTones.length > 0 && (
                   <div className="flex items-center gap-2" data-testid="result-tone-label">
                     {(() => {
-                      const tone = tones.find((t) => t.id === selectedTone);
+                      const tone = tones.find((t) => t.id === selectedTones[0]);
                       if (!tone) return null;
                       const Icon = iconMap[tone.icon];
                       const tabTones = tonesForTab(tone.tab);
@@ -606,13 +618,8 @@ export default function Home() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      if (selectedTone) {
-                        const tone = tones.find(t => t.id === selectedTone);
-                        if (tone) handleToneClick(tone);
-                      }
-                    }}
-                    disabled={rewriteMutation.isPending || !selectedTone}
+                    onClick={() => handleConfirm()}
+                    disabled={rewriteMutation.isPending || selectedTones.length === 0}
                     data-testid="button-regenerate-result"
                   >
                     <RefreshCw className={`h-4 w-4 ml-1 ${rewriteMutation.isPending ? "animate-spin" : ""}`} />
@@ -731,16 +738,38 @@ export default function Home() {
             )}
           </div>
 
-          <div className="text-center pt-4 border-t">
-            <Button
-              variant="outline"
-              onClick={handleBackToEdit}
-              data-testid="button-back-to-edit-bottom"
-            >
-              <ArrowRight className="h-4 w-4 ml-1.5" />
-              חזרה לעריכה
-            </Button>
-          </div>
+          {analysisResult && analysisResult.reply_options && analysisResult.reply_options.length > 0 && (
+            <Card className="overflow-visible mb-5" data-testid="result-recommended-versions">
+              <div className="p-5">
+                <h3 className="font-bold text-sm text-foreground mb-3" dir="rtl">
+                  {appMode === "reply" ? "אפשרויות תגובה מומלצות:" : "גרסאות מומלצות:"}
+                </h3>
+                <div className="space-y-3" dir="rtl" data-testid="result-reply-options">
+                  {analysisResult.reply_options.map((option, idx) => (
+                    <div key={idx} className="rounded-md border p-4 hover-elevate cursor-pointer transition-all" onClick={() => { setOutputText(option.text); }} data-testid={`result-reply-option-${idx}`}>
+                      <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                        <span className="font-semibold text-sm">{option.label}</span>
+                        <div className="flex items-center gap-2">
+                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleCopyReply(option.text, idx); }} data-testid={`button-result-copy-reply-${idx}`}>
+                            {copiedReplyIdx === idx ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
+                            {copiedReplyIdx === idx ? "הועתק" : "העתק"}
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setOutputText(option.text); }} data-testid={`button-result-use-reply-${idx}`}>
+                            {appMode === "reply" ? "השתמש בתגובה" : "השתמש בגרסה"}
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-sm leading-relaxed mb-2">{option.text}</p>
+                      <div className="flex items-start gap-1.5 mt-2 pt-2 border-t border-dashed">
+                        <SearchCheck className="h-3.5 w-3.5 mt-0.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                        <p className="text-xs text-muted-foreground">{option.why_use_this}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
         </main>
       )}
 
@@ -998,87 +1027,6 @@ export default function Home() {
             </div>
           </Card>
 
-          {analysisResult && (
-            <div className="mt-4 space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300" dir="rtl" data-testid="analysis-results">
-              <Card className="overflow-visible shadow-md border-teal-200 dark:border-teal-700/40">
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Eye className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-                    <h3 className="font-bold text-base">{appMode === "reply" ? "ניתוח אינטליגנציה חברתית" : "ניתוח הטקסט שלך"}</h3>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="mr-auto"
-                      onClick={() => setAnalysisResult(null)}
-                      data-testid="button-close-analysis"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <div className="rounded-lg bg-teal-50/50 dark:bg-teal-900/20 p-4 mb-4">
-                    <h4 className="text-sm font-semibold text-muted-foreground mb-1">{appMode === "reply" ? "מה באמת אומרים לך:" : "מה הטקסט שלך באמת משדר:"}</h4>
-                    <p className="text-sm leading-relaxed" data-testid="text-subtext-analysis">{analysisResult.subtext_analysis}</p>
-                  </div>
-
-                  <div className="mb-4">
-                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">מד ויברציות:</h4>
-                    <div className="space-y-3" data-testid="vibe-scores">
-                      {[
-                        { label: "אגרסיביות", key: "aggression" as const, color: "bg-red-500", highColor: "bg-red-500", lowColor: "bg-green-500" },
-                        { label: "חמימות", key: "warmth" as const, color: "bg-amber-500", highColor: "bg-amber-500", lowColor: "bg-amber-500" },
-                        { label: "מקצועיות", key: "professionalism" as const, color: "bg-blue-500", highColor: "bg-blue-500", lowColor: "bg-blue-500" },
-                      ].map((vibe) => {
-                        const score = analysisResult.vibe_scores[vibe.key];
-                        const barColor = vibe.key === "aggression" ? (score > 7 ? vibe.highColor : vibe.lowColor) : vibe.color;
-                        return (
-                          <div key={vibe.key}>
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-sm font-medium">{vibe.label}</span>
-                              <span className="text-sm font-bold" data-testid={`text-vibe-${vibe.key}`}>{score}/10</span>
-                            </div>
-                            <div className="h-2 rounded-full bg-muted overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${barColor} transition-all duration-700 ease-out`}
-                                style={{ width: `${(score / 10) * 100}%` }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-semibold text-muted-foreground mb-3">{appMode === "reply" ? "אפשרויות תגובה:" : "גרסאות משופרות:"}</h4>
-                    <div className="space-y-3" data-testid="reply-options">
-                      {analysisResult.reply_options.map((option, idx) => (
-                        <div key={idx} className="rounded-lg border p-4 hover-elevate cursor-pointer transition-all" onClick={() => handleUseReplyOption(option.text)} data-testid={`reply-option-${idx}`}>
-                          <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                            <span className="font-semibold text-sm">{option.label}</span>
-                            <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleCopyReply(option.text, idx); }} data-testid={`button-copy-reply-${idx}`}>
-                                {copiedReplyIdx === idx ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
-                                {copiedReplyIdx === idx ? "הועתק" : "העתק"}
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleUseReplyOption(option.text); }} data-testid={`button-use-reply-${idx}`}>
-                                {appMode === "reply" ? "השתמש בתגובה" : "השתמש בגרסה"}
-                              </Button>
-                            </div>
-                          </div>
-                          <p className="text-sm leading-relaxed mb-2">{option.text}</p>
-                          <div className="flex items-start gap-1.5 mt-2 pt-2 border-t border-dashed">
-                            <SearchCheck className="h-3.5 w-3.5 mt-0.5 text-teal-600 dark:text-teal-400 shrink-0" />
-                            <p className="text-xs text-muted-foreground">{option.why_use_this}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          )}
         </section>
 
         <section className="mb-6">
@@ -1194,49 +1142,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mb-6" data-testid="section-writing-styles">
-          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            סגנונות כתיבה (אופציונלי)
-          </h2>
-          <div className="flex flex-wrap justify-center gap-2 mb-3" dir="rtl" data-testid="style-chips-home">
-            {writingStyles.map((style) => {
-              const isSelected = selectedWritingStyles.includes(style.id);
-              return (
-                <button
-                  key={style.id}
-                  type="button"
-                  onClick={() => {
-                    if (isSelected) {
-                      setSelectedWritingStyles(selectedWritingStyles.filter((s) => s !== style.id));
-                    } else {
-                      setSelectedWritingStyles([...selectedWritingStyles, style.id]);
-                    }
-                  }}
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all cursor-pointer border ${
-                    isSelected
-                      ? "bg-blue-200 dark:bg-blue-800/70 border-blue-500 dark:border-blue-400 text-blue-900 dark:text-blue-100 shadow-sm ring-1 ring-offset-1 ring-offset-background ring-blue-500"
-                      : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-700/50 text-blue-700 dark:text-blue-300"
-                  }`}
-                  data-testid={`style-chip-home-${style.id}`}
-                >
-                  {style.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="max-w-sm mx-auto">
-            <input
-              type="text"
-              value={customWritingStyle}
-              onChange={(e) => setCustomWritingStyle(e.target.value)}
-              placeholder="סגנון מותאם אישית (אופציונלי)..."
-              dir="rtl"
-              className="w-full px-3 py-2 text-sm rounded-md border border-border bg-background text-right focus:outline-none focus:ring-2 focus:ring-ring"
-              data-testid="input-custom-style-home"
-            />
-          </div>
-        </section>
-
         <section className="mb-10">
           <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             {appMode === "reply" ? "בחרו טון לתשובה" : "בחרו טון"}
@@ -1256,44 +1161,40 @@ export default function Home() {
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
                   {tonesForTab(tab).map((tone, index) => {
                     const Icon = iconMap[tone.icon];
-                    const isSelected = selectedTone === tone.id;
-                    const isLoading = rewriteMutation.isPending && selectedTone === tone.id;
+                    const isSelected = selectedTones.includes(tone.id);
                     const color = getMosaicColor(tab, index);
                     const colors = mosaicStyles[color];
 
                     return (
                       <div
                         key={tone.id}
-                        className={`cursor-pointer rounded-2xl border-2 p-4 flex flex-col items-center gap-2.5 text-center transition-all ${
+                        className={`relative cursor-pointer rounded-2xl p-4 flex flex-col items-center gap-2.5 text-center transition-all ${
                           isSelected
-                            ? "bg-blue-600 text-white border-blue-600 shadow-lg ring-2 ring-blue-400/30 scale-[1.02]"
-                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder} hover:shadow-md hover:scale-[1.01]`
-                        } ${isAnyLoading && !isSelected ? "opacity-50 pointer-events-none" : ""}`}
-                        onClick={() => handleToneClick(tone)}
+                            ? `${colors.bg} ${colors.darkBg} border-[3px] border-blue-600 dark:border-blue-400 shadow-lg ring-2 ring-blue-400/30 scale-[1.02]`
+                            : `${colors.bg} ${colors.border} ${colors.darkBg} ${colors.darkBorder} border-2 hover:shadow-md hover:scale-[1.01]`
+                        } ${isAnyLoading ? "opacity-50 pointer-events-none" : ""}`}
+                        onClick={() => handleToneToggle(tone)}
                         data-testid={`button-tone-${tone.id}`}
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            handleToneClick(tone);
+                            handleToneToggle(tone);
                           }
                         }}
                       >
-                        {isLoading ? (
-                          <Loader2 className="h-6 w-6 animate-spin" />
-                        ) : (
-                          Icon && (
-                            <Icon
-                              className={`h-6 w-6 ${
-                                isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
-                              }`}
-                            />
-                          )
+                        {isSelected && (
+                          <div className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-blue-600 dark:bg-blue-500 flex items-center justify-center" data-testid={`check-tone-${tone.id}`}>
+                            <Check className="h-3 w-3 text-white" />
+                          </div>
                         )}
-                        <span className={`text-sm font-semibold leading-tight ${
-                          isSelected ? "text-white" : `${colors.text} ${colors.darkText}`
-                        }`}>{tone.hebrewLabel}</span>
+                        {Icon && (
+                          <Icon
+                            className={`h-6 w-6 ${colors.text} ${colors.darkText}`}
+                          />
+                        )}
+                        <span className={`text-sm font-semibold leading-tight ${colors.text} ${colors.darkText}`}>{tone.hebrewLabel}</span>
                       </div>
                     );
                   })}
@@ -1301,6 +1202,36 @@ export default function Home() {
               </TabsContent>
             ))}
           </Tabs>
+
+          <div className="max-w-sm mx-auto mt-6" data-testid="section-custom-style">
+            <input
+              type="text"
+              value={customWritingStyle}
+              onChange={(e) => setCustomWritingStyle(e.target.value)}
+              placeholder="סגנון מותאם אישית (אופציונלי)..."
+              dir="rtl"
+              className="w-full px-3 py-2 text-sm rounded-md border border-border bg-background text-right focus:outline-none focus:ring-2 focus:ring-ring"
+              data-testid="input-custom-style-home"
+            />
+          </div>
+
+          {selectedTones.length > 0 && (
+            <div className="flex justify-center mt-6">
+              <Button
+                onClick={handleConfirm}
+                disabled={rewriteMutation.isPending || !inputText.trim()}
+                size="lg"
+                data-testid="button-confirm"
+              >
+                {rewriteMutation.isPending ? (
+                  <Loader2 className="h-5 w-5 ml-2 animate-spin" />
+                ) : (
+                  <Check className="h-5 w-5 ml-2" />
+                )}
+                אישור ({selectedTones.length})
+              </Button>
+            </div>
+          )}
         </section>
 
         <footer className="py-8 text-center">
