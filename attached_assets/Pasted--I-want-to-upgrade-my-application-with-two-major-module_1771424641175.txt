@@ -1,0 +1,59 @@
+"I want to upgrade my application with two major modules: 'Holiday Greetings' and a massive 'Professional Hub'. Please implement the following:
+
+1. Holiday & Events Module:
+
+Create a section called 'Circle of Life & Year'.
+
+Dropdown 1 (Event): Rosh Hashanah, Sukkot, Hanukkah, Purim, Passover, Shavuot, Birthday, Wedding, New Baby, Condolences.
+
+Dropdown 2 (Recipient): Family, Close Friend, Boss, Employee, Client, Teacher, Neighbor.
+
+Logic: Generate a warm, original Hebrew greeting based on the selection.
+
+2. Professional Hub (The 'Expert' Button):
+
+Add a main button/tab called 'Professional'.
+
+When clicked, show a list of 15 Professions. For each profession, provide 5 specific action buttons.
+
+Here are the professions and their tools (Please ensure all outputs are in high-quality Hebrew):
+
+Lawyer (עו"ד): (1) Summarize legal document, (2) Draft a demand letter, (3) Client update (plain language), (4) Settlement proposal, (5) Clause explanation.
+
+Journalist (עיתונאי): (1) Catchy headline generator, (2) Write lead paragraph, (3) Interview questions, (4) Fact summary, (5) Social media teaser.
+
+Blogger/Content Creator (בלוגר): (1) Content ideas for next post, (2) SEO optimized title, (3) Intro paragraph, (4) Listicle generator, (5) Call to action (CTA).
+
+Real Estate Agent (מתווך): (1) Property description for listing, (2) Follow-up after viewing, (3) Price negotiation script, (4) Neighborhood highlights, (5) Open house invitation.
+
+Teacher/Educator (מורה): (1) Lesson plan summary, (2) Parent update (positive/constructive), (3) Student feedback, (4) Quiz question generator, (5) Field trip instructions.
+
+Software Developer (מפתח): (1) Explain code to non-techies, (2) Write commit message, (3) Feature request draft, (4) Bug report summary, (5) Documentation intro.
+
+Doctor/Therapist (רופא/מטפל): (1) Post-visit instructions (simple), (2) Appointment reminder, (3) Medical blog idea, (4) Referral summary, (5) Empathetic follow-up.
+
+HR Manager (משאבי אנוש): (1) Job description draft, (2) Rejection letter (polite), (3) Internal announcement, (4) Interview feedback, (5) Team building invite.
+
+Salesperson (איש מכירות): (1) Cold outreach email, (2) Objection handler script, (3) Post-demo follow-up, (4) Pitch deck summary, (5) Referral request.
+
+Chef/Restaurant Owner (שף/מסעדן): (1) Menu item description, (2) Daily special post, (3) Response to bad review, (4) Supplier order list, (5) Recipe intro story.
+
+Personal Trainer (מאמן כושר): (1) Motivational message, (2) Nutrition tip of the day, (3) Client progress check-in, (4) Workout summary, (5) New client onboarding.
+
+Accountant (רו"ח): (1) Tax deadline reminder, (2) Financial summary (plain English), (3) Document request list, (4) Business tip, (5) Meeting summary.
+
+Architect/Interior Designer (אדריכל/מעצב): (1) Design concept description, (2) Client brief summary, (3) Permit status update, (4) Material rationale, (5) Design feedback request.
+
+Musician/Artist (אמן): (1) Press release for new work, (2) Show/Gig announcement, (3) Fan newsletter, (4) Bio/About me, (5) Grant application summary.
+
+E-commerce Seller (מוכר אונליין): (1) Product description, (2) Shipping update, (3) Review request, (4) Discount announcement, (5) Return policy explanation.
+
+3. UI Requirements:
+
+Organize these under an 'Expert' menu.
+
+Each tool should open a simple text area for input (if needed) and show the AI output clearly.
+
+Keep the 'Professional' tone for this entire section.
+
+Use a clean, modern dashboard look (Grid or List)."

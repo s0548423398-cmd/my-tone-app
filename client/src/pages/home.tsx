@@ -7,7 +7,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { TemplateSidebar } from "@/components/template-sidebar";
 import {
   Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel,
@@ -27,7 +26,6 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import logoImg from "@assets/צילום_מסך_2026-02-17_174533_1771343146797.png";
 
 const iconMap: Record<string, LucideIcon> = {
   Shield, ShieldAlert, Briefcase, Heart, Laugh, GraduationCap, Gavel, HandHeart,
@@ -463,46 +461,24 @@ export default function Home() {
   const isAnyLoading = rewriteMutation.isPending || enhanceMutation.isPending || refineMutation.isPending;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <div>
       <TemplateSidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onSelectTemplate={handleTemplateSelect}
       />
 
-      <header
-        className="sticky top-0 z-50 shadow-lg relative"
-        style={{
-          backgroundImage: `url(${logoImg})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
-      >
-        <div className="absolute inset-0 bg-[#1e293b]/75" />
-        <div className="relative mx-auto flex max-w-5xl items-center justify-center gap-4 px-5 py-5">
-          <div className="absolute right-5 flex items-center gap-1">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-md text-white hover:bg-white/10 transition-colors"
-              data-testid="button-hamburger"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          </div>
-          <h1
-            className="text-2xl font-extrabold text-white drop-shadow-lg"
-            style={{ textShadow: "0 2px 8px rgba(0,0,0,0.5)" }}
-            data-testid="text-app-title"
-          >
-            במילים אחרות
-          </h1>
-          <div className="absolute left-5 [&_button]:text-white [&_button]:hover:bg-white/10">
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
-
       <main className="mx-auto max-w-5xl px-4 py-8">
+        <div className="flex justify-end mb-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSidebarOpen(true)}
+            data-testid="button-hamburger"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        </div>
         <section className="mb-6">
           <div className="flex justify-center mb-5" data-testid="control-mode">
             <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">

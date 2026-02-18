@@ -1,0 +1,269 @@
+import { useState, useRef } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { professions, type Profession, type ProfessionTool } from "@/lib/professions";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Copy, Check, Loader2, ArrowRight, Sparkles,
+  Scale, Newspaper, PenLine, Home, GraduationCap,
+  Monitor, Stethoscope, Users, Target, UtensilsCrossed,
+  Dumbbell, Calculator, Palette, Music, ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
+
+const iconMap: Record<string, LucideIcon> = {
+  Scale, Newspaper, PenLine, Home, GraduationCap,
+  Monitor, Stethoscope, Users, Target, UtensilsCrossed,
+  Dumbbell, Calculator, Palette, Music, ShoppingBag,
+};
+
+const professionColors = [
+  "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-950/40 dark:border-blue-700/50 dark:text-blue-300",
+  "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-700/50 dark:text-emerald-300",
+  "bg-violet-50 border-violet-200 text-violet-700 dark:bg-violet-950/40 dark:border-violet-700/50 dark:text-violet-300",
+  "bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-950/40 dark:border-amber-700/50 dark:text-amber-300",
+  "bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/40 dark:border-rose-700/50 dark:text-rose-300",
+  "bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/40 dark:border-indigo-700/50 dark:text-indigo-300",
+  "bg-pink-50 border-pink-200 text-pink-700 dark:bg-pink-950/40 dark:border-pink-700/50 dark:text-pink-300",
+];
+
+export default function Expert() {
+  const [selectedProfession, setSelectedProfession] = useState<Profession | null>(null);
+  const [selectedTool, setSelectedTool] = useState<ProfessionTool | null>(null);
+  const [inputText, setInputText] = useState("");
+  const [outputText, setOutputText] = useState("");
+  const [copied, setCopied] = useState(false);
+  const outputRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const toolMutation = useMutation({
+    mutationFn: async ({ professionId, toolId, inputText }: { professionId: string; toolId: string; inputText: string }) => {
+      const res = await apiRequest("POST", "/api/professional-tool", { professionId, toolId, inputText });
+      return res.json();
+    },
+    onSuccess: (data: { text: string }) => {
+      setOutputText(data.text);
+      setTimeout(() => {
+        outputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 100);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "שגיאה",
+        description: error.message || "אירעה שגיאה",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSelectProfession = (profession: Profession) => {
+    setSelectedProfession(profession);
+    setSelectedTool(null);
+    setInputText("");
+    setOutputText("");
+  };
+
+  const handleSelectTool = (tool: ProfessionTool) => {
+    setSelectedTool(tool);
+    setInputText("");
+    setOutputText("");
+  };
+
+  const handleGenerate = () => {
+    if (!selectedProfession || !selectedTool) return;
+    if (!inputText.trim()) {
+      toast({ title: "נא להזין טקסט", variant: "destructive" });
+      return;
+    }
+    toolMutation.mutate({
+      professionId: selectedProfession.id,
+      toolId: selectedTool.id,
+      inputText: inputText.trim(),
+    });
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(outputText);
+      setCopied(true);
+      toast({ title: "הועתק!", description: "הטקסט הועתק ללוח" });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: "שגיאה", description: "לא ניתן להעתיק", variant: "destructive" });
+    }
+  };
+
+  const handleBack = () => {
+    if (selectedTool) {
+      setSelectedTool(null);
+      setInputText("");
+      setOutputText("");
+    } else if (selectedProfession) {
+      setSelectedProfession(null);
+    }
+  };
+
+  if (!selectedProfession) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-8">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl font-bold text-foreground mb-2" data-testid="text-expert-title">
+            מרכז המומחים
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            בחרו את המקצוע שלכם וקבלו כלי כתיבה מותאמים אישית
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {professions.map((profession, idx) => {
+            const Icon = iconMap[profession.icon];
+            const colorClass = professionColors[idx % professionColors.length];
+            return (
+              <Card
+                key={profession.id}
+                className={`p-4 cursor-pointer hover-elevate transition-all border ${colorClass}`}
+                onClick={() => handleSelectProfession(profession)}
+                data-testid={`card-profession-${profession.id}`}
+              >
+                <div className="flex flex-col items-center text-center gap-2">
+                  {Icon && <Icon className="h-8 w-8" />}
+                  <span className="text-sm font-semibold">{profession.label}</span>
+                  <span className="text-xs opacity-70">{profession.tools.length} כלים</span>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedTool) {
+    const Icon = iconMap[selectedProfession.icon];
+    const profIdx = professions.findIndex(p => p.id === selectedProfession.id);
+    const colorClass = professionColors[profIdx % professionColors.length];
+
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8">
+        <div className="mb-6">
+          <Button variant="ghost" size="sm" onClick={handleBack} data-testid="button-back-to-professions">
+            <ArrowRight className="h-4 w-4 ml-1" />
+            חזרה לכל המקצועות
+          </Button>
+        </div>
+
+        <div className="text-center mb-8">
+          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border mb-3 ${colorClass}`}>
+            {Icon && <Icon className="h-5 w-5" />}
+            <span className="font-bold">{selectedProfession.label}</span>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            בחרו כלי כתיבה
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {selectedProfession.tools.map((tool) => (
+            <Card
+              key={tool.id}
+              className="p-4 cursor-pointer hover-elevate transition-all"
+              onClick={() => handleSelectTool(tool)}
+              data-testid={`card-tool-${tool.id}`}
+            >
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-5 w-5 text-muted-foreground shrink-0" />
+                <div>
+                  <span className="text-sm font-semibold text-foreground">{tool.label}</span>
+                  <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{tool.placeholder}</p>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const ProfIcon = iconMap[selectedProfession.icon];
+  const profIdx = professions.findIndex(p => p.id === selectedProfession.id);
+  const colorClass = professionColors[profIdx % professionColors.length];
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <div className="mb-6">
+        <Button variant="ghost" size="sm" onClick={handleBack} data-testid="button-back-to-tools">
+          <ArrowRight className="h-4 w-4 ml-1" />
+          חזרה לכלים של {selectedProfession.label}
+        </Button>
+      </div>
+
+      <div className="text-center mb-6">
+        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs mb-2 ${colorClass}`}>
+          {ProfIcon && <ProfIcon className="h-3.5 w-3.5" />}
+          <span className="font-medium">{selectedProfession.label}</span>
+        </div>
+        <h3 className="text-lg font-bold text-foreground" data-testid="text-tool-title">
+          {selectedTool.label}
+        </h3>
+      </div>
+
+      <Card className="p-6 mb-6">
+        <Textarea
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          placeholder={selectedTool.placeholder}
+          className="resize-none text-right mb-4"
+          dir="rtl"
+          rows={5}
+          data-testid="textarea-tool-input"
+        />
+
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-xs text-muted-foreground">{inputText.length} / 5,000</span>
+          <Button
+            onClick={handleGenerate}
+            disabled={!inputText.trim() || toolMutation.isPending}
+            data-testid="button-generate-tool"
+          >
+            {toolMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 ml-2 animate-spin" />
+                מעבד...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 ml-2" />
+                צור תוכן
+              </>
+            )}
+          </Button>
+        </div>
+      </Card>
+
+      {outputText && (
+        <Card className="p-6" ref={outputRef}>
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
+            <h3 className="text-sm font-semibold text-muted-foreground">
+              תוצאה
+            </h3>
+            <Button variant="outline" size="sm" onClick={handleCopy} data-testid="button-copy-tool-output">
+              {copied ? <Check className="h-4 w-4 ml-1" /> : <Copy className="h-4 w-4 ml-1" />}
+              {copied ? "הועתק" : "העתק"}
+            </Button>
+          </div>
+          <div
+            className="text-base leading-relaxed whitespace-pre-wrap text-right"
+            dir="rtl"
+            data-testid="text-tool-output"
+          >
+            {outputText}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

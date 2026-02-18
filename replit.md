@@ -1,7 +1,7 @@
 # In Other Words (במילים אחרות)
 
 ## Overview
-A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewrite user text in 40 different tones/styles organized in 4 category tabs. Includes a searchable template sidebar for quick-start scenarios. Single-page app with a clean, modern UI.
+A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewrite user text in 40 different tones/styles organized in 4 category tabs. Includes a searchable template sidebar, Holiday Greetings module, and Professional Hub with 15 professions and 75 AI-powered tools. Multi-page app with shared navigation.
 
 ## Tech Stack
 - **Frontend**: React + TypeScript + Tailwind CSS + shadcn/ui
@@ -12,8 +12,11 @@ A Hebrew RTL text rewriting application that uses Anthropic's Claude AI to rewri
 ## Project Architecture
 ```
 client/src/
-  App.tsx                  - Root with theme provider, routing
-  pages/home.tsx           - Main page with text input, tabs, tone grid, length control, output, sidebar
+  App.tsx                  - Root with theme provider, routing, shared header with nav (שכתוב/ברכות/מומחה)
+  pages/
+    home.tsx               - Main rewrite page with text input, tabs, tone grid, length control, output, sidebar
+    greetings.tsx           - Holiday & Events greeting generator (מעגל החיים והשנה)
+    expert.tsx              - Professional Hub with 15 professions x 5 tools (מרכז המומחים)
   components/
     template-sidebar.tsx   - Searchable sidebar with template categories
     theme-provider.tsx     - Dark/light mode context
@@ -22,9 +25,11 @@ client/src/
   lib/
     tones.ts              - 40 tone definitions with mosaic color system (7 colors)
     templates.ts          - Template categories and pre-written Hebrew texts
+    holidays.ts           - 10 holiday/life events + 7 recipient types
+    professions.ts        - 15 professions with 5 tools each (75 total)
     queryClient.ts        - TanStack Query setup
 server/
-  routes.ts               - /api/rewrite endpoint (Anthropic integration, length control)
+  routes.ts               - API endpoints (rewrite, analyze, refine, enhance, greeting, professional-tool)
   index.ts                - Express server setup
 ```
 
@@ -48,10 +53,21 @@ server/
 - Copy to clipboard functionality
 - Character count display
 - Gradient page background
+- **Holiday Greetings Module** ("מעגל החיים והשנה"):
+  - 10 events: Rosh Hashanah, Sukkot, Hanukkah, Purim, Passover, Shavuot, Birthday, Wedding, New Baby, Condolences
+  - 7 recipients: Family, Close Friend, Boss, Employee, Client, Teacher, Neighbor
+  - Optional extra context field for personalization
+- **Professional Hub** ("מרכז המומחים"):
+  - 15 professions: Lawyer, Journalist, Blogger, Realtor, Teacher, Developer, Doctor, HR, Salesperson, Chef, Trainer, Accountant, Architect, Artist, E-commerce
+  - 5 specialized AI tools per profession (75 total)
+  - Drill-down dashboard: professions grid → tools list → input/output
+- Top-level navigation between שכתוב (Rewrite), ברכות (Greetings), מומחה (Expert)
 
 ## API Endpoints
 - `POST /api/rewrite` - Body: `{ text: string, toneId: string, length?: "short" | "normal" | "detailed", audience?: string, mode?: "rewrite" | "reply", persona?: string, gender?: "neutral" | "male-to-female" | "female-to-male" | "male-to-male" | "female-to-female" | "male-to-plural" | "female-to-plural" | "plural-to-male" | "plural-to-female", intent?: string, style_examples?: string[] }` - Returns: `{ rewrittenText: string }`
 - `POST /api/refine` - Body: `{ previousOutput: string, refinementRequest: string, toneId?: string, persona?: string, gender?: string }` - Returns: `{ refinedText: string }`
+- `POST /api/greeting` - Body: `{ eventId: string, recipientId: string, extra?: string }` - Returns: `{ text: string }`
+- `POST /api/professional-tool` - Body: `{ professionId: string, toolId: string, inputText: string }` - Returns: `{ text: string }`
 - `POST /api/analyze` - Body: `{ text: string, intent?: string, style_examples?: string[], mode?: "rewrite" | "reply" }` - Returns: `{ subtext_analysis: string, vibe_scores: { aggression: number, warmth: number, professionalism: number }, reply_options: [{ label: string, text: string, why_use_this: string }] }`
 
 ## Environment
@@ -64,6 +80,9 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-18: Holiday Greetings module - 10 events x 7 recipients with AI-generated Hebrew greetings, optional personalization
+- 2026-02-18: Professional Hub - 15 professions with 5 AI tools each (75 tools), drill-down dashboard UI
+- 2026-02-18: Top-level navigation - shared header with nav tabs (שכתוב/ברכות/מומחה), header moved from home.tsx to App.tsx layout
 - 2026-02-17: Unified Social Intelligence - Style Sync and analysis now available in BOTH rewrite and reply modes; /api/rewrite accepts style_examples; auto-analysis on rewrite shows vibe meter for original draft; mode-aware labels throughout
 - 2026-02-17: Social Intelligence Engine - /api/analyze endpoint with subtext analysis, vibe scores (aggression/warmth/professionalism), 3 reply options; teal-themed UI with clickable reply options and copy buttons
 - 2026-02-17: Added Reply Intent field in reply mode - users can specify how they want to respond (e.g., "say no politely")
