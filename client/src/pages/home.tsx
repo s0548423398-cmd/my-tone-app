@@ -174,8 +174,74 @@ export default function Home() {
   const [customWritingStyle, setCustomWritingStyle] = useState("");
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
+
+  const toggleVoiceDictation = useCallback(() => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast({ title: "הדפדפן לא תומך בהקלטת קול", description: "נסו להשתמש בדפדפן Chrome", variant: "destructive" });
+      return;
+    }
+
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "he-IL";
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    let finalTranscript = "";
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event: any) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript + " ";
+        } else {
+          interim += transcript;
+        }
+      }
+      setInputText((prev) => {
+        const base = prev.endsWith(" ") || prev === "" ? prev : prev + " ";
+        return (base + finalTranscript + interim).trimStart();
+      });
+    };
+
+    recognition.onerror = (event: any) => {
+      if (event.error !== "aborted") {
+        toast({ title: "שגיאה בהקלטה", description: event.error === "not-allowed" ? "לא ניתנה הרשאה למיקרופון" : "נסו שוב", variant: "destructive" });
+      }
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  }, [isListening, toast]);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, []);
 
   const appUrl = typeof window !== "undefined" ? window.location.origin : "";
 
@@ -502,6 +568,10 @@ export default function Home() {
   };
 
   const handleClear = () => {
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    }
     setInputText("");
     setOutputText("");
     setSelectedTones([]);
@@ -894,17 +964,32 @@ export default function Home() {
                   ? "מה שלחו לך? (הדבק כאן את ההודעה)"
                   : "הטקסט שלכם"}
               </label>
-              <Textarea
-                ref={textareaRef}
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                placeholder={appMode === "reply"
-                  ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
-                  : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
-                className={`min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0`}
-                dir="rtl"
-                data-testid="input-text"
-              />
+              <div className="relative">
+                <Textarea
+                  ref={textareaRef}
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder={appMode === "reply"
+                    ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
+                    : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
+                  className={`min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0 pl-12`}
+                  dir="rtl"
+                  data-testid="input-text"
+                />
+                <button
+                  type="button"
+                  onClick={toggleVoiceDictation}
+                  className={`absolute left-3 bottom-3 flex items-center justify-center w-9 h-9 rounded-full transition-all duration-200 ${
+                    isListening
+                      ? "bg-red-500 text-white animate-pulse shadow-lg shadow-red-500/30"
+                      : "text-[#0A5C99] dark:text-blue-400 hover:bg-[#0A5C99]/10 dark:hover:bg-blue-400/10"
+                  }`}
+                  title={isListening ? "לחצו לעצור הקלטה" : "לחצו להקלטת קול"}
+                  data-testid="button-voice-dictation"
+                >
+                  <Mic className="h-5 w-5" />
+                </button>
+              </div>
             </div>
             {appMode === "reply" && (
               <div className="px-5 pb-2">
