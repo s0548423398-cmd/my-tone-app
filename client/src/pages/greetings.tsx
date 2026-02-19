@@ -36,6 +36,8 @@ export default function Greetings() {
   const { toast } = useToast();
 
   const [englishOutput, setEnglishOutput] = useState("");
+  const [nikkudOutput, setNikkudOutput] = useState("");
+  const [summaryOutput, setSummaryOutput] = useState("");
 
   const greetingMutation = useMutation({
     mutationFn: async (payload: { eventId: string; recipientId: string; extra?: string; styles?: string[]; customStyle?: string; length?: string }) => {
@@ -45,6 +47,8 @@ export default function Greetings() {
     onSuccess: (data: { text: string }) => {
       setOutputText(data.text);
       setEnglishOutput("");
+      setNikkudOutput("");
+      setSummaryOutput("");
       const ev = holidayEvents.find(e => e.id === selectedEvent);
       addToGlobalHistory(data.text, "greeting", ev?.label || "ברכה");
     },
@@ -219,8 +223,22 @@ export default function Greetings() {
             showFavorite={false}
             showEnglishPolisher={true}
             onEnglishResult={(t) => setEnglishOutput(t)}
+            onNikkudResult={(t) => setNikkudOutput(t)}
+            onSummaryResult={(t) => setSummaryOutput(t)}
             testIdSuffix="-greeting"
           />
+          {nikkudOutput && (
+            <div className="mt-3 p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-md border border-[#0A5C99]/20" dir="rtl">
+              <p className="text-xs font-semibold text-[#0A5C99] dark:text-blue-400 mb-1">טקסט מנוקד:</p>
+              <p className="text-sm leading-loose whitespace-pre-wrap" data-testid="text-greeting-nikkud">{nikkudOutput}</p>
+            </div>
+          )}
+          {summaryOutput && (
+            <div className="mt-3 p-3 bg-blue-50/50 dark:bg-blue-900/10 rounded-md border border-[#0A5C99]/20" dir="rtl">
+              <p className="text-xs font-semibold text-[#0A5C99] dark:text-blue-400 mb-1">סיכום נושא:</p>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-greeting-summary">{summaryOutput}</p>
+            </div>
+          )}
           {englishOutput && (
             <div className="mt-3 p-3 bg-muted/50 rounded-md" dir="ltr">
               <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>

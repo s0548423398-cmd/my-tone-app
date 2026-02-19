@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Copy, Check, MessageCircle, Globe, Loader2, Star } from "lucide-react";
+import { Copy, Check, MessageCircle, Globe, Loader2, Star, BookA, ListChecks } from "lucide-react";
 
 interface OutputActionsProps {
   text: string;
@@ -12,6 +12,9 @@ interface OutputActionsProps {
   showFavorite?: boolean;
   showEnglishPolisher?: boolean;
   onEnglishResult?: (text: string) => void;
+  onNikkudResult?: (text: string) => void;
+  onSummaryResult?: (text: string) => void;
+  toneId?: string;
   style?: "professional" | "casual";
   testIdSuffix?: string;
 }
@@ -23,6 +26,9 @@ export default function OutputActions({
   showFavorite = true,
   showEnglishPolisher = true,
   onEnglishResult,
+  onNikkudResult,
+  onSummaryResult,
+  toneId,
   style = "professional",
   testIdSuffix = "",
 }: OutputActionsProps) {
@@ -40,6 +46,34 @@ export default function OutputActions({
     },
     onError: (error: Error) => {
       toast({ title: "שגיאה", description: error.message || "אירעה שגיאה בתרגום", variant: "destructive" });
+    },
+  });
+
+  const nikkudMutation = useMutation({
+    mutationFn: async (payload: { text: string }) => {
+      const res = await apiRequest("POST", "/api/nikkud", payload);
+      return res.json();
+    },
+    onSuccess: (data: { text: string }) => {
+      onNikkudResult?.(data.text);
+      toast({ title: "הטקסט נוקד!", description: "ניקוד מלא נוסף לטקסט" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "שגיאה", description: error.message || "אירעה שגיאה בניקוד", variant: "destructive" });
+    },
+  });
+
+  const summaryMutation = useMutation({
+    mutationFn: async (payload: { text: string; toneId?: string }) => {
+      const res = await apiRequest("POST", "/api/summarize", payload);
+      return res.json();
+    },
+    onSuccess: (data: { text: string }) => {
+      onSummaryResult?.(data.text);
+      toast({ title: "סיכום מוכן!", description: "סיכום הנושא נוצר בהצלחה" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "שגיאה", description: error.message || "אירעה שגיאה בסיכום", variant: "destructive" });
     },
   });
 
@@ -65,6 +99,18 @@ export default function OutputActions({
     }
   };
 
+  const handleNikkud = () => {
+    if (text.trim()) {
+      nikkudMutation.mutate({ text: text.trim() });
+    }
+  };
+
+  const handleSummary = () => {
+    if (text.trim()) {
+      summaryMutation.mutate({ text: text.trim(), toneId });
+    }
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-2 mt-3" dir="rtl">
       <Button
@@ -86,6 +132,40 @@ export default function OutputActions({
         {copied ? <Check className="h-4 w-4 ml-1.5" /> : <Copy className="h-4 w-4 ml-1.5" />}
         {copied ? "הועתק!" : "העתק"}
       </Button>
+      {onNikkudResult && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleNikkud}
+          disabled={nikkudMutation.isPending || !text.trim()}
+          className="text-[#0A5C99] dark:text-blue-400 border-[#0A5C99]/30 dark:border-blue-400/30"
+          data-testid={`button-nikkud${testIdSuffix}`}
+        >
+          {nikkudMutation.isPending ? (
+            <Loader2 className="h-4 w-4 ml-1.5 animate-spin" />
+          ) : (
+            <BookA className="h-4 w-4 ml-1.5" />
+          )}
+          נקד טקסט
+        </Button>
+      )}
+      {onSummaryResult && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleSummary}
+          disabled={summaryMutation.isPending || !text.trim()}
+          className="text-[#0A5C99] dark:text-blue-400 border-[#0A5C99]/30 dark:border-blue-400/30"
+          data-testid={`button-summarize${testIdSuffix}`}
+        >
+          {summaryMutation.isPending ? (
+            <Loader2 className="h-4 w-4 ml-1.5 animate-spin" />
+          ) : (
+            <ListChecks className="h-4 w-4 ml-1.5" />
+          )}
+          סכם נושא
+        </Button>
+      )}
       {showEnglishPolisher && (
         <Button
           variant="outline"

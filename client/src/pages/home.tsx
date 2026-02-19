@@ -171,6 +171,8 @@ export default function Home() {
   const [activePanicScenario, setActivePanicScenario] = useState("");
   const [showPanicModal, setShowPanicModal] = useState(false);
   const [englishOutput, setEnglishOutput] = useState("");
+  const [nikkudOutput, setNikkudOutput] = useState("");
+  const [summaryOutput, setSummaryOutput] = useState("");
   const [customWritingStyle, setCustomWritingStyle] = useState("");
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
@@ -338,6 +340,8 @@ export default function Home() {
     onSuccess: (data: { rewrittenText: string }) => {
       setOutputText(data.rewrittenText);
       setEnglishOutput("");
+      setNikkudOutput("");
+      setSummaryOutput("");
       const tone = tones.find((t) => t.id === selectedTones[0]);
       addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
       addToGlobalHistory(data.rewrittenText, "rewrite", tone?.hebrewLabel || "שכתוב");
@@ -566,6 +570,8 @@ export default function Home() {
     setSelectedTones([]);
     setAnalysisResult(null);
     setEnglishOutput("");
+    setNikkudOutput("");
+    setSummaryOutput("");
     setViewMode("input");
     setResultFadeIn(false);
     window.scrollTo({ top: 0 });
@@ -726,8 +732,23 @@ export default function Home() {
                 showFavorite={false}
                 showEnglishPolisher={true}
                 onEnglishResult={(t) => setEnglishOutput(t)}
+                onNikkudResult={(t) => setNikkudOutput(t)}
+                onSummaryResult={(t) => setSummaryOutput(t)}
+                toneId={selectedTones[0]}
                 testIdSuffix="-result"
               />
+              {nikkudOutput && (
+                <div className="mt-4 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-md border border-[#0A5C99]/20" dir="rtl">
+                  <p className="text-xs font-semibold text-[#0A5C99] dark:text-blue-400 mb-1">טקסט מנוקד:</p>
+                  <p className="text-sm leading-loose whitespace-pre-wrap" data-testid="text-result-nikkud">{nikkudOutput}</p>
+                </div>
+              )}
+              {summaryOutput && (
+                <div className="mt-4 p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-md border border-[#0A5C99]/20" dir="rtl">
+                  <p className="text-xs font-semibold text-[#0A5C99] dark:text-blue-400 mb-1">סיכום נושא:</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-result-summary">{summaryOutput}</p>
+                </div>
+              )}
               {englishOutput && (
                 <div className="mt-4 p-4 bg-muted/50 rounded-md" dir="ltr">
                   <p className="text-xs font-semibold text-muted-foreground mb-1">English Version:</p>
@@ -906,6 +927,8 @@ export default function Home() {
                 showFavorite={false}
                 showEnglishPolisher={true}
                 onEnglishResult={(t) => setEnglishOutput(t)}
+                onNikkudResult={(t) => setNikkudOutput(t)}
+                onSummaryResult={(t) => setSummaryOutput(t)}
                 testIdSuffix="-panic"
               />
               {englishOutput && (

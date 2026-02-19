@@ -852,5 +852,86 @@ Rules:
     }
   });
 
+  app.post("/api/nikkud", async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין טקסט" });
+      }
+
+      if (text.length > 5000) {
+        return res.status(400).json({ message: "הטקסט ארוך מדי (מקסימום 5000 תווים)" });
+      }
+
+      const systemPrompt = `אתה מומחה לניקוד עברי. תפקידך להוסיף ניקוד מלא ומדויק דקדוקית לטקסט עברי.
+כללים:
+- הוסף ניקוד מלא לכל מילה בעברית
+- הקפד על דיוק דקדוקי מוחלט
+- שמור על הטקסט המקורי ללא שינוי - רק הוסף סימני ניקוד
+- אל תשנה מילים, סדר, או תוכן
+- החזר רק את הטקסט המנוקד, ללא הסברים`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 2048,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `הוסף ניקוד מלא לטקסט הבא:\n\n${text}` }],
+      });
+
+      const result = message.content[0].type === "text" ? message.content[0].text : "";
+      return res.json({ text: result });
+    } catch (error: any) {
+      console.error("Nikkud error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בניקוד. נסו שוב." });
+    }
+  });
+
+  app.post("/api/summarize", async (req, res) => {
+    try {
+      const { text, toneId } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין טקסט" });
+      }
+
+      if (text.length > 5000) {
+        return res.status(400).json({ message: "הטקסט ארוך מדי (מקסימום 5000 תווים)" });
+      }
+
+      const toneInstruction = toneId && tonePrompts[toneId]
+        ? `כתוב את הסיכום בסגנון הבא: ${tonePrompts[toneId]}`
+        : "כתוב את הסיכום בסגנון ברור ומקצועי.";
+
+      const systemPrompt = `אתה מסכם תוכן מקצועי בעברית. תפקידך ליצור סיכום תמציתי בנקודות.
+כללים:
+- כתוב אך ורק בעברית
+- צור סיכום בנקודות (bullet points) תמציתי
+- ${toneInstruction}
+- שמור על המסרים המרכזיים של הטקסט
+- 3-6 נקודות מקסימום
+- החזר רק את הסיכום בנקודות, ללא כותרת או הסברים נוספים`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1024,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `סכם את הטקסט הבא בנקודות:\n\n${text}` }],
+      });
+
+      const result = message.content[0].type === "text" ? message.content[0].text : "";
+      return res.json({ text: result });
+    } catch (error: any) {
+      console.error("Summarize error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.status(500).json({ message: "אירעה שגיאה בסיכום. נסו שוב." });
+    }
+  });
+
   return httpServer;
 }

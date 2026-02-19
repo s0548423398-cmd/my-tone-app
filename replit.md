@@ -68,6 +68,8 @@ server/
 - `POST /api/refine` - Body: `{ previousOutput: string, refinementRequest: string, toneId?: string, persona?: string, gender?: string }` - Returns: `{ refinedText: string }`
 - `POST /api/greeting` - Body: `{ eventId: string, recipientId: string, extra?: string, styles?: string[], customStyle?: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ text: string }`
 - `POST /api/professional-tool` - Body: `{ professionId: string, toolId: string, inputText: string, styles?: string[], customStyle?: string, length?: "short" | "normal" | "detailed" }` - Returns: `{ text: string }`
+- `POST /api/nikkud` - Body: `{ text: string }` - Returns: `{ text: string }` (text with full Hebrew vocalization/nikkud)
+- `POST /api/summarize` - Body: `{ text: string, toneId?: string }` - Returns: `{ text: string }` (bullet-point summary in selected tone style)
 - `POST /api/analyze` - Body: `{ text: string, intent?: string, style_examples?: string[], mode?: "rewrite" | "reply" }` - Returns: `{ subtext_analysis: string, vibe_scores: { aggression: number, warmth: number, professionalism: number }, reply_options: [{ label: string, text: string, why_use_this: string }] }`
 
 ## Environment
@@ -80,6 +82,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-19: Global Nikkud + Summarizer - "נקד טקסט" button adds full Hebrew vocalization via /api/nikkud; "סכם נושא" button generates tone-aware bullet-point summary via /api/summarize; both in OutputActions bar (blue #0A5C99 theme) across all modules (rewrite, greetings, expert, panic); results shown in blue-bordered cards below output
 - 2026-02-18: Voice Dictation - Mic button inside textarea (bottom-left, WhatsApp-style) using Web Speech API with Hebrew (he-IL); click to start/stop; real-time transcription; red pulse animation when active; blue (#0A5C99) default state; works on Chrome desktop + mobile
 - 2026-02-18: Multi-Select Tone Cards + Confirm Flow - Tone cards now multi-selectable with blue checkmark badge + thick border; small style chips removed; confirm button ("אישור") with count appears when tones selected; clicking confirm triggers rewrite (first tone) + analysis; analysis + recommended versions moved exclusively to Result Page; bottom back button removed from result page; custom style input kept below tone grid
 - 2026-02-18: Result-Focused UI - viewMode state ("input"|"result") splits home page into distinct Input State and Result State; after AI rewrite, full-screen loading overlay transitions to clean Result View (max-w-3xl, fade-in animation) with: analysis card, hero editable textarea (text-lg), tone label, regenerate/copy buttons, OutputActions, quick refine actions, back-to-edit and start-new navigation; all input controls hidden in result mode; old inline output section removed
