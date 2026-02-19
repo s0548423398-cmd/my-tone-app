@@ -6,7 +6,8 @@ import { addToGlobalHistory } from "@/lib/history";
 
 import OutputActions from "@/components/output-actions";
 import DesignLabModal from "@/components/design-lab-modal";
-import PreflightModal from "@/components/preflight-modal";
+import PreflightModal, { type PreflightContextData } from "@/components/preflight-modal";
+import { buildContextPrompt } from "@/lib/context-vault";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -305,8 +306,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle }: { text: string; toneIds: string[]; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; customStyle?: string }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle });
+    mutationFn: async ({ text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle, deepContext }: { text: string; toneIds: string[]; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; customStyle?: string; deepContext?: string }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle, deepContext });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -507,12 +508,15 @@ export default function Home() {
     setShowPreflightModal(true);
   };
 
-  const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender }) => {
+  const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender; contextData?: PreflightContextData }) => {
     setSelectedAudience(settings.audience);
     setSelectedLength(settings.length);
     setSelectedGender(settings.gender);
     setShowPreflightModal(false);
-    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
+    const deepContext = settings.contextData
+      ? buildContextPrompt(settings.contextData.fields, settings.contextData.currentUpdate)
+      : undefined;
+    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined, deepContext });
     analyzeMutation.mutate({ text: inputText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
   };
 

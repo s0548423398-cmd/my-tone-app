@@ -141,7 +141,7 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, toneIds, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples, styles, customStyle } = req.body;
+      const { text, toneId, toneIds, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples, styles, customStyle, deepContext } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
@@ -170,6 +170,10 @@ export async function registerRoutes(
 
       const writingStyleInstruction = buildStyleInstruction(styles, customStyle);
 
+      const deepContextInstruction = deepContext && typeof deepContext === "string" && deepContext.trim().length > 0
+        ? `\n- חשוב מאוד: אתה כותב על בסיס פרופיל הקשר עמוק (Deep Context Profile). השתמש בפרטים הבאים כדי להבטיח שהטון, העובדות והניואנסים מדויקים ב-100% למצב של המשתמש:\n${deepContext}\n  התאם את הטקסט לפי כל הפרטים שניתנו: שמור על רגישות לנקודות הרגישות, שלב ביטויים אופייניים אם רלוונטי, והתחשב במטרות ובהיסטוריית הקשר.`
+        : "";
+
       const isReplyMode = mode === "reply";
 
       let tonePrompt: string;
@@ -197,7 +201,7 @@ export async function registerRoutes(
 - צור תשובה טבעית ואנושית שנשמעת כמו בן אדם אמיתי, לא כמו רובוט
 - התשובה צריכה להיות בטון שנבחר
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}${writingStyleInstruction}`;
+- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}${writingStyleInstruction}${deepContextInstruction}`;
 
         userContent = intent && intent.trim().length > 0
           ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\n${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
@@ -208,7 +212,7 @@ export async function registerRoutes(
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}${writingStyleInstruction}`;
+- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}${writingStyleInstruction}${deepContextInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }
