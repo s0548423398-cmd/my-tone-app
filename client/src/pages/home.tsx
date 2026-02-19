@@ -340,9 +340,13 @@ export default function Home() {
       });
     },
     onError: (error: Error) => {
+      const msg = error.message || "";
+      const friendlyMsg = msg.includes("נא להזין טקסט")
+        ? "אופס, נראה ששכחת לכתוב מה ברצונך לשכתב או לעדכן"
+        : msg || "אירעה שגיאה בעיבוד הטקסט";
       toast({
         title: "שגיאה",
-        description: error.message || "אירעה שגיאה בעיבוד הטקסט",
+        description: friendlyMsg,
         variant: "destructive",
       });
     },
@@ -505,13 +509,6 @@ export default function Home() {
   };
 
   const handleConfirm = () => {
-    if (!inputText.trim()) {
-      toast({
-        title: "שימו לב",
-        description: "אנא הכניסו טקסט לפני השליחה",
-      });
-      return;
-    }
     if (selectedTones.length === 0) {
       toast({
         title: "שימו לב",
@@ -523,15 +520,36 @@ export default function Home() {
   };
 
   const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender; contextData?: PreflightContextData }) => {
+    const mainText = inputText.trim();
+    const deepContext = settings.contextData
+      ? buildContextPrompt(settings.contextData.fields, settings.contextData.currentUpdate)
+      : undefined;
+    const currentUpdate = settings.contextData?.currentUpdate?.trim() || "";
+
+    const hasMainText = mainText.length > 0;
+    const hasDeepContext = !!deepContext && deepContext.trim().length > 0;
+    const hasCurrentUpdate = currentUpdate.length > 0;
+
+    if (!hasMainText && !hasDeepContext && !hasCurrentUpdate) {
+      toast({
+        title: "שימו לב",
+        description: "אופס, נראה ששכחת לכתוב מה ברצונך לשכתב או לעדכן",
+      });
+      return;
+    }
+
+    const combinedText = hasMainText
+      ? mainText
+      : (hasCurrentUpdate ? currentUpdate : "שכתב על בסיס ההקשר המצורף");
+
     setSelectedAudience(settings.audience);
     setSelectedLength(settings.length);
     setSelectedGender(settings.gender);
     setShowPreflightModal(false);
-    const deepContext = settings.contextData
-      ? buildContextPrompt(settings.contextData.fields, settings.contextData.currentUpdate)
-      : undefined;
-    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined, deepContext });
-    analyzeMutation.mutate({ text: inputText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
+    rewriteMutation.mutate({ text: combinedText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined, deepContext });
+    if (hasMainText) {
+      analyzeMutation.mutate({ text: mainText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
+    }
   };
 
   const handleEnhance = () => {
@@ -1245,13 +1263,7 @@ export default function Home() {
                 if (vaultProfiles.length > 0) {
                   return (
                     <button
-                      onClick={() => {
-                        if (!inputText.trim()) {
-                          toast({ title: "שימו לב", description: "אנא הכניסו טקסט לפני השליחה" });
-                          return;
-                        }
-                        setShowPreflightModal(true);
-                      }}
+                      onClick={() => setShowPreflightModal(true)}
                       className="flex items-center gap-1.5 text-xs font-medium text-[#0A5C99] dark:text-blue-400 transition-colors"
                       disabled={rewriteMutation.isPending}
                       data-testid="button-quick-vault-pick"
