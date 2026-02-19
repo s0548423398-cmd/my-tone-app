@@ -538,9 +538,16 @@ export default function Home() {
       return;
     }
 
-    const combinedText = hasMainText
-      ? mainText
-      : (hasCurrentUpdate ? currentUpdate : "שכתב על בסיס ההקשר המצורף");
+    let combinedText: string;
+    if (hasMainText) {
+      combinedText = mainText;
+    } else if (hasCurrentUpdate && hasDeepContext) {
+      combinedText = `${currentUpdate}\n\n---\nהקשר רקע:\n${deepContext}`;
+    } else if (hasCurrentUpdate) {
+      combinedText = currentUpdate;
+    } else {
+      combinedText = deepContext!;
+    }
 
     setSelectedAudience(settings.audience);
     setSelectedLength(settings.length);
@@ -1247,7 +1254,7 @@ export default function Home() {
             <div className="flex flex-col items-center gap-3 mt-6">
               <Button
                 onClick={handleConfirm}
-                disabled={rewriteMutation.isPending || !inputText.trim()}
+                disabled={rewriteMutation.isPending}
                 size="lg"
                 data-testid="button-confirm"
               >
