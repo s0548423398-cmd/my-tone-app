@@ -957,5 +957,62 @@ Rules:
     }
   });
 
+  app.post("/api/suggest-theme", async (req, res) => {
+    try {
+      const { text } = req.body;
+
+      if (!text || typeof text !== "string" || text.trim().length === 0) {
+        return res.status(400).json({ message: "נא להזין טקסט" });
+      }
+
+      const systemPrompt = `אתה מנתח טקסט בעברית ומזהה את ההקשר שלו כדי להמליץ על ערכת עיצוב ויזואלית מתאימה.
+
+עליך לנתח את הטקסט ולהחזיר JSON בלבד (ללא טקסט נוסף) בפורמט הבא:
+{
+  "theme": "אחד מהבאים: purim | passover | rosh-hashana | sukkot | hanukkah | shavuot | wedding | baby | birthday | condolences | formal-legal | formal-business | formal-academic | clean",
+  "reason": "הסבר קצר בעברית למה נבחרה ערכה זו"
+}
+
+כללי זיהוי:
+- אם הטקסט קשור לפורים (תחפושות, משלוחי מנות, מגילה) → purim
+- אם הטקסט קשור לפסח (מצות, סדר, חירות, יציאת מצרים) → passover
+- אם הטקסט קשור לראש השנה (שנה טובה, תפוח בדבש, שופר) → rosh-hashana
+- אם הטקסט קשור לסוכות (סוכה, לולב, אתרוג) → sukkot
+- אם הטקסט קשור לחנוכה (חנוכייה, נרות, סביבון, סופגניות) → hanukkah
+- אם הטקסט קשור לשבועות (תורה, חלב, ביכורים) → shavuot
+- אם הטקסט קשור לחתונה (מזל טוב, חתן, כלה, נישואין) → wedding
+- אם הטקסט קשור ללידה/תינוק → baby
+- אם הטקסט קשור ליום הולדת → birthday
+- אם הטקסט קשור לניחומים/אבל → condolences
+- אם הטקסט משפטי/חוקי (חוזה, סעיפים, תביעה) → formal-legal
+- אם הטקסט עסקי רשמי (מכתב עסקי, הצעת מחיר, דוח) → formal-business
+- אם הטקסט אקדמי (מחקר, מאמר, עבודה) → formal-academic
+- אם לא ניתן לזהות הקשר ברור → clean
+
+החזר JSON בלבד.`;
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 256,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `נתח את ההקשר של הטקסט הבא והמלץ על ערכת עיצוב:\n\n${text.substring(0, 1500)}` }],
+      });
+
+      const resultText = message.content[0].type === "text" ? message.content[0].text : "{}";
+      const jsonMatch = resultText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return res.json(parsed);
+      }
+      return res.json({ theme: "clean", reason: "לא זוהה הקשר ספציפי" });
+    } catch (error: any) {
+      console.error("Suggest theme error:", error?.status, error?.message || error);
+      if (error?.status === 429) {
+        return res.status(429).json({ message: "יותר מדי בקשות. נסו שוב בעוד כמה שניות." });
+      }
+      return res.json({ theme: "clean", reason: "שגיאה בזיהוי" });
+    }
+  });
+
   return httpServer;
 }
