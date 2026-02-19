@@ -1,15 +1,13 @@
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
-import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { addToGlobalHistory } from "@/lib/history";
-import { loadProfiles, type ContextProfile } from "@/lib/context-vault";
+import { getProfile, type ContextProfile, type ContextFields, FIELD_LABELS, buildContextPrompt } from "@/lib/context-vault";
 
 import OutputActions from "@/components/output-actions";
 import DesignLabModal from "@/components/design-lab-modal";
-import PreflightModal, { type PreflightContextData } from "@/components/preflight-modal";
-import { buildContextPrompt } from "@/lib/context-vault";
+import PreflightModal from "@/components/preflight-modal";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -118,7 +116,6 @@ function saveStyleExamples(examples: string[]) {
 }
 
 export default function Home() {
-  const [location, setLocation] = useLocation();
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
   const [selectedTones, setSelectedTones] = useState<string[]>([]);
@@ -153,7 +150,10 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [preSelectedVaultProfileId, setPreSelectedVaultProfileId] = useState<string | null>(null);
+  const [activeVaultProfile, setActiveVaultProfile] = useState<ContextProfile | null>(null);
+  const [vaultSessionFields, setVaultSessionFields] = useState<ContextFields | null>(null);
+  const [vaultCurrentUpdate, setVaultCurrentUpdate] = useState("");
+  const [showVaultDetails, setShowVaultDetails] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
@@ -162,8 +162,13 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const vaultProfileId = params.get("vaultProfile");
     if (vaultProfileId) {
-      setPreSelectedVaultProfileId(vaultProfileId);
-      setShowPreflightModal(true);
+      const profile = getProfile(vaultProfileId);
+      if (profile) {
+        setActiveVaultProfile(profile);
+        setVaultSessionFields({ ...profile.fields });
+        setVaultCurrentUpdate("");
+        setShowVaultDetails(false);
+      }
       window.history.replaceState({}, "", "/");
     }
   }, []);
@@ -509,6 +514,13 @@ export default function Home() {
   };
 
   const handleConfirm = () => {
+    if (!inputText.trim() && !activeVaultProfile) {
+      toast({
+        title: "שימו לב",
+        description: "אנא הכניסו טקסט לפני השליחה",
+      });
+      return;
+    }
     if (selectedTones.length === 0) {
       toast({
         title: "שימו לב",
@@ -519,12 +531,12 @@ export default function Home() {
     setShowPreflightModal(true);
   };
 
-  const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender; contextData?: PreflightContextData }) => {
+  const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender }) => {
     const mainText = inputText.trim();
-    const deepContext = settings.contextData
-      ? buildContextPrompt(settings.contextData.fields, settings.contextData.currentUpdate)
+    const deepContext = activeVaultProfile && vaultSessionFields
+      ? buildContextPrompt(vaultSessionFields, vaultCurrentUpdate.trim())
       : undefined;
-    const currentUpdate = settings.contextData?.currentUpdate?.trim() || "";
+    const currentUpdate = vaultCurrentUpdate.trim();
 
     const hasMainText = mainText.length > 0;
     const hasDeepContext = !!deepContext && deepContext.trim().length > 0;
@@ -554,9 +566,7 @@ export default function Home() {
     setSelectedGender(settings.gender);
     setShowPreflightModal(false);
     rewriteMutation.mutate({ text: combinedText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined, deepContext });
-    if (hasMainText) {
-      analyzeMutation.mutate({ text: mainText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
-    }
+    analyzeMutation.mutate({ text: combinedText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
   };
 
   const handleEnhance = () => {
@@ -1007,6 +1017,87 @@ export default function Home() {
           </div>
         </section>
 
+        {activeVaultProfile && vaultSessionFields && (
+          <section className="mb-6" data-testid="section-active-vault">
+            <Card className="overflow-visible border-[#0A5C99]/30 bg-blue-50/30 dark:bg-blue-900/10">
+              <div className="p-4" dir="rtl">
+                <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-[#0A5C99]" />
+                    <span className="text-sm font-bold text-[#0A5C99] dark:text-blue-400">
+                      תיבה פעילה: {activeVaultProfile.name}
+                    </span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setActiveVaultProfile(null);
+                      setVaultSessionFields(null);
+                      setVaultCurrentUpdate("");
+                      setShowVaultDetails(false);
+                    }}
+                    data-testid="button-clear-vault"
+                  >
+                    <X className="h-3.5 w-3.5 ml-1" />
+                    הסר תיבה
+                  </Button>
+                </div>
+
+                <p className="text-[11px] text-muted-foreground mb-3">
+                  הפרטים מהתיבה ישולבו אוטומטית בשכתוב. בחרו טון ולחצו אישור.
+                </p>
+
+                <button
+                  onClick={() => setShowVaultDetails(!showVaultDetails)}
+                  className="flex items-center gap-1 text-xs font-medium text-[#0A5C99] dark:text-blue-400 mb-2"
+                  data-testid="button-toggle-vault-details"
+                >
+                  <ChevronDown className={`h-3 w-3 transition-transform ${showVaultDetails ? "rotate-180" : ""}`} />
+                  {showVaultDetails ? "הסתר פרטי תיבה" : "הצג ועדכן פרטי תיבה"}
+                </button>
+
+                {showVaultDetails && (
+                  <div className="space-y-2 border rounded-md p-3 bg-background/60 mb-3">
+                    <p className="text-[10px] text-muted-foreground mb-2">
+                      ניתן לערוך שדות עבור היצירה הנוכחית בלבד (לא ישנה את התיבה השמורה)
+                    </p>
+                    {(Object.keys(FIELD_LABELS) as (keyof ContextFields)[]).map(fieldKey => (
+                      <div key={fieldKey}>
+                        <label className="text-[11px] font-semibold text-muted-foreground block mb-0.5">
+                          {FIELD_LABELS[fieldKey]}
+                        </label>
+                        <Textarea
+                          value={vaultSessionFields[fieldKey]}
+                          onChange={(e) => setVaultSessionFields(prev => prev ? { ...prev, [fieldKey]: e.target.value } : prev)}
+                          className="resize-none text-xs min-h-[36px]"
+                          rows={1}
+                          data-testid={`input-vault-field-${fieldKey}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="bg-blue-50/50 dark:bg-blue-900/10 rounded-md p-3 border border-[#0A5C99]/10">
+                  <label className="text-xs font-bold text-[#0A5C99] dark:text-blue-400 block mb-2">
+                    תוספות ועדכונים לרגע זה
+                  </label>
+                  <Textarea
+                    value={vaultCurrentUpdate}
+                    onChange={(e) => setVaultCurrentUpdate(e.target.value)}
+                    placeholder='לדוגמה: "היום הוא לא הגיע לפגישה", "היום קיבלתי ממנו מייל כועס"'
+                    className="resize-none text-sm min-h-[60px]"
+                    rows={2}
+                    data-testid="input-vault-current-update"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1">הוסיפו את ההקשר הספציפי של ההודעה שאתם רוצים לכתוב עכשיו</p>
+                </div>
+              </div>
+            </Card>
+          </section>
+        )}
+
         <section className="mb-10">
           <p className="mb-5 text-center text-muted-foreground">
             {appMode === "reply"
@@ -1251,7 +1342,7 @@ export default function Home() {
           </div>
 
           {selectedTones.length > 0 && (
-            <div className="flex flex-col items-center gap-3 mt-6">
+            <div className="flex justify-center mt-6">
               <Button
                 onClick={handleConfirm}
                 disabled={rewriteMutation.isPending}
@@ -1265,23 +1356,6 @@ export default function Home() {
                 )}
                 אישור ({selectedTones.length})
               </Button>
-              {(() => {
-                const vaultProfiles = loadProfiles();
-                if (vaultProfiles.length > 0) {
-                  return (
-                    <button
-                      onClick={() => setShowPreflightModal(true)}
-                      className="flex items-center gap-1.5 text-xs font-medium text-[#0A5C99] dark:text-blue-400 transition-colors"
-                      disabled={rewriteMutation.isPending}
-                      data-testid="button-quick-vault-pick"
-                    >
-                      <Shield className="h-3.5 w-3.5" />
-                      השתמש בתיבה שמורה
-                    </button>
-                  );
-                }
-                return null;
-              })()}
             </div>
           )}
         </section>
@@ -1496,8 +1570,6 @@ export default function Home() {
         onOpenChange={setShowPreflightModal}
         onStart={handlePreflightStart}
         isLoading={rewriteMutation.isPending}
-        preSelectedProfileId={preSelectedVaultProfileId}
-        onClearPreSelectedProfile={() => setPreSelectedVaultProfileId(null)}
       />
     </div>
   );
