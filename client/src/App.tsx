@@ -67,7 +67,7 @@ function Layout({ children }: { children: React.ReactNode }) {
             <NavLink href="/greetings" label="ברכות" icon={Gift} isActive={location === "/greetings"} />
             <NavLink href="/expert" label="מומחה" icon={Briefcase} isActive={location === "/expert"} />
             <NavLink href="/reminders" label="תזכורות" icon={CalendarHeart} isActive={location === "/reminders"} />
-            <NavLink href="/vault" label="הקשרים" icon={Shield} isActive={location === "/vault"} />
+            <NavLink href="/vault" label="התיבה שלי" icon={Shield} isActive={location === "/vault"} />
             <NavLink href="/archive" label="ארכיון" icon={ArchiveIcon} isActive={location === "/archive"} />
           </nav>
         </div>

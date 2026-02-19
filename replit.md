@@ -17,7 +17,7 @@ The application is a multi-page React (TypeScript) and Express.js (Node.js) appl
 - **Tone Selection:** 40 tone options organized into four category tabs (Professional, Creative, Personal, Social) with mosaic color-coded buttons (7 pastel colors, no adjacent duplicates).
 - **Length Control:** iOS-style segmented control for "Short," "Normal," and "Detailed" output lengths.
 - **Dynamic Modes:** "Rewrite" and "Reply" modes with dynamic labels, placeholders, and visual cues (e.g., purple glow on textarea in reply mode).
-- **Navigation:** Top-level shared navigation (`App.tsx`) for "Rewrite" (שכתוב), "Greetings" (ברכות), "Expert" (מומחה), and "Vault" (הקשרים) modules.
+- **Navigation:** Top-level shared navigation (`App.tsx`) for "Rewrite" (שכתוב), "Greetings" (ברכות), "Expert" (מומחה), and "התיבה שלי" (Vault) modules.
 - **PWA Support:** Includes manifest.json and service worker for Progressive Web App functionality, with an install modal for iOS and Android.
 
 **Technical Implementations & Feature Specifications:**
@@ -26,7 +26,7 @@ The application is a multi-page React (TypeScript) and Express.js (Node.js) appl
 - **Template Sidebar:** A searchable sidebar with pre-written Hebrew text templates categorized for Work, Education, Events, and Official use. Templates are editable upon injection.
 - **Holiday Greetings Module:** Generates personalized greetings for 10 events (e.g., Rosh Hashanah, Birthday) across 7 recipient types, with an optional context field.
 - **Professional Hub:** Features 15 professions, each with 5 specialized AI tools (75 tools total), accessible via a drill-down dashboard.
-- **Personal Context Vault:** Manages multiple user-defined profiles, each containing a 10-field questionnaire (e.g., Target Person, Relationship, History, Sensitive Points) to inform AI generation, ensuring deep contextualization.
+- **Personal Context Vault ("התיבה שלי"):** Manages multiple user-defined profiles ("boxes"), each containing a 10-field questionnaire (e.g., Target Person, Relationship, History, Sensitive Points) to inform AI generation. Clicking a box from the vault page navigates to home and auto-opens the Pre-Flight Modal with all 10 fields pre-filled. A "תוספות ועדכונים לרגע זה" (Final Touch) textarea lets users add current context. The confirm button on the main screen offers a "השתמש בתיבה שמורה" quick-pick link.
 - **Output Actions:** Copy to clipboard, character count, and the ability to add full Hebrew vocalization (nikkud) or generate a tone-aware bullet-point summary.
 - **Multi-Tone Blending:** Supports selecting multiple tones, which are blended by the AI for nuanced output.
 - **Design & Publishing Lab:** A modal for styling generated text with visual templates, Hebrew fonts, live preview, and export options (PDF, Word, Print).

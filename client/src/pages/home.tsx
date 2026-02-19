@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, useCallback, type CSSProperties } from "react";
+import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab } from "@/lib/tones";
 import { addToGlobalHistory } from "@/lib/history";
+import { loadProfiles, type ContextProfile } from "@/lib/context-vault";
 
 import OutputActions from "@/components/output-actions";
 import DesignLabModal from "@/components/design-lab-modal";
@@ -116,6 +118,7 @@ function saveStyleExamples(examples: string[]) {
 }
 
 export default function Home() {
+  const [location, setLocation] = useLocation();
   const [inputText, setInputText] = useState("");
   const [outputText, setOutputText] = useState("");
   const [selectedTones, setSelectedTones] = useState<string[]>([]);
@@ -150,9 +153,20 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [preSelectedVaultProfileId, setPreSelectedVaultProfileId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const vaultProfileId = params.get("vaultProfile");
+    if (vaultProfileId) {
+      setPreSelectedVaultProfileId(vaultProfileId);
+      setShowPreflightModal(true);
+      window.history.replaceState({}, "", "/");
+    }
+  }, []);
 
   const preVoiceTextRef = useRef("");
   const voiceBufferRef = useRef("");
@@ -1212,7 +1226,7 @@ export default function Home() {
           </div>
 
           {selectedTones.length > 0 && (
-            <div className="flex justify-center mt-6">
+            <div className="flex flex-col items-center gap-3 mt-6">
               <Button
                 onClick={handleConfirm}
                 disabled={rewriteMutation.isPending || !inputText.trim()}
@@ -1226,6 +1240,29 @@ export default function Home() {
                 )}
                 אישור ({selectedTones.length})
               </Button>
+              {(() => {
+                const vaultProfiles = loadProfiles();
+                if (vaultProfiles.length > 0) {
+                  return (
+                    <button
+                      onClick={() => {
+                        if (!inputText.trim()) {
+                          toast({ title: "שימו לב", description: "אנא הכניסו טקסט לפני השליחה" });
+                          return;
+                        }
+                        setShowPreflightModal(true);
+                      }}
+                      className="flex items-center gap-1.5 text-xs font-medium text-[#0A5C99] dark:text-blue-400 transition-colors"
+                      disabled={rewriteMutation.isPending}
+                      data-testid="button-quick-vault-pick"
+                    >
+                      <Shield className="h-3.5 w-3.5" />
+                      השתמש בתיבה שמורה
+                    </button>
+                  );
+                }
+                return null;
+              })()}
             </div>
           )}
         </section>
@@ -1440,6 +1477,8 @@ export default function Home() {
         onOpenChange={setShowPreflightModal}
         onStart={handlePreflightStart}
         isLoading={rewriteMutation.isPending}
+        preSelectedProfileId={preSelectedVaultProfileId}
+        onClearPreSelectedProfile={() => setPreSelectedVaultProfileId(null)}
       />
     </div>
   );

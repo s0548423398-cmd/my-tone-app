@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,7 +8,7 @@ import {
   Briefcase, User, Users, Heart, Star, Building,
   GraduationCap, Home, Coffee, Globe, Shield, Lightbulb,
   MessageCircle, Target, Award, Bookmark,
-  Plus, Trash2, ArrowRight, Save, X,
+  Plus, Trash2, ArrowRight, Save, X, Rocket, PenLine,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 export default function Vault() {
+  const [, setLocation] = useLocation();
   const [profiles, setProfiles] = useState<ContextProfile[]>([]);
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [editingFields, setEditingFields] = useState<ContextFields>(emptyFields());
@@ -32,6 +34,10 @@ export default function Vault() {
   const [isNew, setIsNew] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const { toast } = useToast();
+
+  const handleUseProfile = (profileId: string) => {
+    setLocation(`/?vaultProfile=${profileId}`);
+  };
 
   useEffect(() => {
     setProfiles(loadProfiles());
@@ -64,7 +70,7 @@ export default function Vault() {
 
   const handleSave = () => {
     if (!editingName.trim()) {
-      toast({ title: "שם חסר", description: "יש לתת שם לפרופיל", variant: "destructive" });
+      toast({ title: "שם חסר", description: "יש לתת שם לתיבה", variant: "destructive" });
       return;
     }
     if (isNew) {
@@ -74,7 +80,7 @@ export default function Vault() {
       setProfiles(updated);
       setSelectedProfileId(newProfile.id);
       setIsNew(false);
-      toast({ title: "נשמר!", description: `הפרופיל "${editingName}" נוצר בהצלחה` });
+      toast({ title: "נשמר!", description: `התיבה "${editingName}" נוצרה בהצלחה` });
     } else if (selectedProfileId) {
       const updated = updateProfile(selectedProfileId, {
         name: editingName.trim(),
@@ -82,7 +88,7 @@ export default function Vault() {
         fields: { ...editingFields },
       });
       setProfiles(updated);
-      toast({ title: "נשמר!", description: "הפרופיל עודכן בהצלחה" });
+      toast({ title: "נשמר!", description: "התיבה עודכנה בהצלחה" });
     }
     setHasChanges(false);
   };
@@ -94,7 +100,7 @@ export default function Vault() {
       setSelectedProfileId(null);
       setIsNew(false);
     }
-    toast({ title: "נמחק", description: "הפרופיל נמחק" });
+    toast({ title: "נמחק", description: "התיבה נמחקה" });
   };
 
   const handleBack = () => {
@@ -109,10 +115,10 @@ export default function Vault() {
     <main className="mx-auto max-w-5xl px-4 py-8">
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bold text-[#0A5C99] dark:text-blue-400" data-testid="title-vault">
-          מאגר הקשרים אישי
+          התיבה שלי
         </h2>
         <p className="text-sm text-muted-foreground mt-2">
-          שמרו פרופילים עם מידע רקע מפורט ליצירת טקסטים מדויקים ואישיים יותר
+          שמרו תיבות עם מידע רקע מפורט ליצירת טקסטים מדויקים ואישיים יותר
         </p>
       </div>
 
@@ -120,7 +126,7 @@ export default function Vault() {
         <div>
           <div className="flex items-center justify-between mb-6 gap-2 flex-wrap">
             <span className="text-sm font-semibold text-foreground">
-              {profiles.length > 0 ? `${profiles.length} פרופילים שמורים` : "אין פרופילים עדיין"}
+              {profiles.length > 0 ? `${profiles.length} תיבות שמורות` : "אין תיבות עדיין"}
             </span>
             <Button
               onClick={handleNewProfile}
@@ -128,7 +134,7 @@ export default function Vault() {
               data-testid="button-new-profile"
             >
               <Plus className="h-4 w-4 ml-1" />
-              פרופיל חדש
+              תיבה חדשה
             </Button>
           </div>
 
@@ -136,7 +142,7 @@ export default function Vault() {
             <Card className="p-8 text-center">
               <Shield className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
               <p className="text-muted-foreground">
-                צרו את הפרופיל הראשון שלכם כדי להתחיל
+                צרו את התיבה הראשונה שלכם כדי להתחיל
               </p>
               <Button
                 onClick={handleNewProfile}
@@ -144,7 +150,7 @@ export default function Vault() {
                 data-testid="button-new-profile-empty"
               >
                 <Plus className="h-4 w-4 ml-1" />
-                צור פרופיל
+                צור תיבה
               </Button>
             </Card>
           )}
@@ -158,7 +164,7 @@ export default function Vault() {
                 <Card
                   key={profile.id}
                   className="p-4 cursor-pointer hover-elevate"
-                  onClick={() => handleSelectProfile(profile)}
+                  onClick={() => handleUseProfile(profile.id)}
                   data-testid={`card-profile-${profile.id}`}
                 >
                   <div className="flex items-start gap-3">
@@ -178,14 +184,32 @@ export default function Vault() {
                         </p>
                       )}
                     </div>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={(e) => { e.stopPropagation(); handleDelete(profile.id); }}
-                      data-testid={`button-delete-profile-${profile.id}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-muted-foreground" />
-                    </Button>
+                    <div className="flex flex-col gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => { e.stopPropagation(); handleSelectProfile(profile); }}
+                        title="ערוך תיבה"
+                        data-testid={`button-edit-profile-${profile.id}`}
+                      >
+                        <PenLine className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={(e) => { e.stopPropagation(); handleDelete(profile.id); }}
+                        title="מחק תיבה"
+                        data-testid={`button-delete-profile-${profile.id}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="mt-3 pt-2 border-t">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-[#0A5C99] dark:text-blue-400">
+                      <Rocket className="h-3.5 w-3.5" />
+                      לחצו להשתמש בתיבה זו
+                    </div>
                   </div>
                 </Card>
               );
@@ -209,7 +233,7 @@ export default function Vault() {
               data-testid="button-save-profile"
             >
               <Save className="h-4 w-4 ml-1" />
-              {isNew ? "צור ושמור" : "שמור שינויים"}
+              {isNew ? "צור תיבה" : "שמור שינויים"}
             </Button>
           </div>
 
@@ -248,7 +272,7 @@ export default function Vault() {
                 type="text"
                 value={editingName}
                 onChange={(e) => { setEditingName(e.target.value); setHasChanges(true); }}
-                placeholder='שם הפרופיל (לדוגמה: "לקוח א", "פרויקט X")'
+                placeholder='שם התיבה (לדוגמה: "לקוח א", "פרויקט X")'
                 className="flex-1 text-lg font-semibold bg-transparent border-b-2 border-[#0A5C99]/30 focus:border-[#0A5C99] outline-none py-1 px-2 text-foreground"
                 data-testid="input-profile-name"
               />
@@ -283,7 +307,7 @@ export default function Vault() {
               data-testid="button-save-profile-bottom"
             >
               <Save className="h-4 w-4 ml-1" />
-              {isNew ? "צור ושמור" : "שמור שינויים"}
+              {isNew ? "צור תיבה" : "שמור שינויים"}
             </Button>
           </div>
         </div>

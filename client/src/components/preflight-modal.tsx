@@ -39,6 +39,8 @@ interface PreflightModalProps {
     contextData?: PreflightContextData;
   }) => void;
   isLoading?: boolean;
+  preSelectedProfileId?: string | null;
+  onClearPreSelectedProfile?: () => void;
 }
 
 const audienceOptions: { value: AudienceOption; label: string; description: string; icon: LucideIcon }[] = [
@@ -71,7 +73,7 @@ const profileIconMap: Record<string, LucideIcon> = {
   MessageCircle, Target, Award, Bookmark,
 };
 
-export default function PreflightModal({ open, onOpenChange, onStart, isLoading }: PreflightModalProps) {
+export default function PreflightModal({ open, onOpenChange, onStart, isLoading, preSelectedProfileId, onClearPreSelectedProfile }: PreflightModalProps) {
   const [audience, setAudience] = useState<AudienceOption | null>(null);
   const [length, setLength] = useState<LengthOption>("normal");
   const [gender, setGender] = useState<GenderOption>("neutral");
@@ -83,9 +85,18 @@ export default function PreflightModal({ open, onOpenChange, onStart, isLoading 
 
   useEffect(() => {
     if (open) {
-      setProfiles(loadProfiles());
+      const loaded = loadProfiles();
+      setProfiles(loaded);
+      if (preSelectedProfileId) {
+        const profile = loaded.find(p => p.id === preSelectedProfileId);
+        if (profile) {
+          setSelectedProfileId(profile.id);
+          setSessionFields({ ...profile.fields });
+          setShowContextDetails(true);
+        }
+      }
     }
-  }, [open]);
+  }, [open, preSelectedProfileId]);
 
   useEffect(() => {
     if (selectedProfileId && selectedProfileId !== "none") {
@@ -115,12 +126,18 @@ export default function PreflightModal({ open, onOpenChange, onStart, isLoading 
         }
       : undefined;
     onStart({ audience, length, gender, contextData });
+    if (onClearPreSelectedProfile) onClearPreSelectedProfile();
+  };
+
+  const handleClose = (val: boolean) => {
+    if (!val && onClearPreSelectedProfile) onClearPreSelectedProfile();
+    onOpenChange(val);
   };
 
   const selectedProfile = selectedProfileId !== "none" ? profiles.find(p => p.id === selectedProfileId) : null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md w-[95vw] max-h-[90vh] overflow-y-auto" dir="rtl">
         <DialogHeader>
           <DialogTitle className="text-center text-lg font-bold text-[#0A5C99] dark:text-blue-400" data-testid="title-preflight">
@@ -129,18 +146,18 @@ export default function PreflightModal({ open, onOpenChange, onStart, isLoading 
         </DialogHeader>
 
         <div className="space-y-6 py-2">
-          {profiles.length > 0 && (
-            <div data-testid="section-context">
-              <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
-                <Shield className="h-4 w-4 text-[#0A5C99]" />
-                השתמש בהקשר שמור
-              </h3>
+          <div data-testid="section-context">
+            <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
+              <Shield className="h-4 w-4 text-[#0A5C99]" />
+              התיבה שלי
+            </h3>
+            {profiles.length > 0 ? (
               <Select value={selectedProfileId} onValueChange={setSelectedProfileId}>
                 <SelectTrigger data-testid="select-context-profile">
-                  <SelectValue placeholder="בחר פרופיל הקשר..." />
+                  <SelectValue placeholder="בחר תיבה..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none" data-testid="option-context-none">ללא הקשר</SelectItem>
+                  <SelectItem value="none" data-testid="option-context-none">ללא תיבה</SelectItem>
                   {profiles.map(p => {
                     const Icon = profileIconMap[p.icon] || Briefcase;
                     return (
@@ -154,55 +171,62 @@ export default function PreflightModal({ open, onOpenChange, onStart, isLoading 
                   })}
                 </SelectContent>
               </Select>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                אין תיבות שמורות. צרו תיבה חדשה דרך "התיבה שלי" בתפריט.
+              </p>
+            )}
 
-              {selectedProfile && sessionFields && (
-                <div className="mt-3 space-y-3">
-                  <div className="bg-blue-50/50 dark:bg-blue-900/10 rounded-md p-3 border border-[#0A5C99]/10">
-                    <Textarea
-                      value={currentUpdate}
-                      onChange={(e) => setCurrentUpdate(e.target.value)}
-                      placeholder='מה חדש היום? (לדוגמה: "היום הוא שלח לי מייל כועס")'
-                      className="resize-none text-sm min-h-[50px] mb-2"
-                      rows={2}
-                      data-testid="input-current-update"
-                    />
-                    <p className="text-[10px] text-muted-foreground">עדכון נוכחי - יתווסף להקשר השמור עבור היצירה הנוכחית בלבד</p>
+            {selectedProfile && sessionFields && (
+              <div className="mt-3 space-y-3">
+                <button
+                  onClick={() => setShowContextDetails(!showContextDetails)}
+                  className="flex items-center gap-1 text-xs font-medium text-[#0A5C99] dark:text-blue-400"
+                  data-testid="button-toggle-context-details"
+                >
+                  {showContextDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                  {showContextDetails ? "הסתר פרטי תיבה" : "הצג ועדכן פרטי תיבה"}
+                </button>
+
+                {showContextDetails && (
+                  <div className="space-y-2 border rounded-md p-3 bg-muted/20">
+                    <p className="text-[10px] text-muted-foreground mb-2">
+                      ניתן לערוך שדות עבור היצירה הנוכחית בלבד (לא ישנה את התיבה השמורה)
+                    </p>
+                    {(Object.keys(FIELD_LABELS) as (keyof ContextFields)[]).map(fieldKey => (
+                      <div key={fieldKey}>
+                        <label className="text-[11px] font-semibold text-muted-foreground block mb-0.5">
+                          {FIELD_LABELS[fieldKey]}
+                        </label>
+                        <Textarea
+                          value={sessionFields[fieldKey]}
+                          onChange={(e) => handleSessionFieldChange(fieldKey, e.target.value)}
+                          className="resize-none text-xs min-h-[36px]"
+                          rows={1}
+                          data-testid={`input-session-${fieldKey}`}
+                        />
+                      </div>
+                    ))}
                   </div>
+                )}
 
-                  <button
-                    onClick={() => setShowContextDetails(!showContextDetails)}
-                    className="flex items-center gap-1 text-xs font-medium text-[#0A5C99] dark:text-blue-400"
-                    data-testid="button-toggle-context-details"
-                  >
-                    {showContextDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    {showContextDetails ? "הסתר פרטי הקשר" : "הצג ועדכן פרטי הקשר"}
-                  </button>
-
-                  {showContextDetails && (
-                    <div className="space-y-2 border rounded-md p-3 bg-muted/20">
-                      <p className="text-[10px] text-muted-foreground mb-2">
-                        ניתן לערוך שדות עבור היצירה הנוכחית בלבד (לא ישנה את הפרופיל השמור)
-                      </p>
-                      {(Object.keys(FIELD_LABELS) as (keyof ContextFields)[]).map(fieldKey => (
-                        <div key={fieldKey}>
-                          <label className="text-[11px] font-semibold text-muted-foreground block mb-0.5">
-                            {FIELD_LABELS[fieldKey]}
-                          </label>
-                          <Textarea
-                            value={sessionFields[fieldKey]}
-                            onChange={(e) => handleSessionFieldChange(fieldKey, e.target.value)}
-                            className="resize-none text-xs min-h-[36px]"
-                            rows={1}
-                            data-testid={`input-session-${fieldKey}`}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                <div className="bg-blue-50/50 dark:bg-blue-900/10 rounded-md p-3 border border-[#0A5C99]/10">
+                  <label className="text-xs font-bold text-[#0A5C99] dark:text-blue-400 block mb-2">
+                    תוספות ועדכונים לרגע זה
+                  </label>
+                  <Textarea
+                    value={currentUpdate}
+                    onChange={(e) => setCurrentUpdate(e.target.value)}
+                    placeholder='לדוגמה: "היום הוא לא הגיע לפגישה", "היום קיבלתי ממנו מייל כועס"'
+                    className="resize-none text-sm min-h-[60px]"
+                    rows={2}
+                    data-testid="input-current-update"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1">הוסיפו את ההקשר הספציפי של ההודעה שאתם רוצים לכתוב עכשיו</p>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           <div data-testid="section-audience">
             <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
@@ -307,7 +331,7 @@ export default function PreflightModal({ open, onOpenChange, onStart, isLoading 
             ) : (
               <Rocket className="h-5 w-5 ml-2" />
             )}
-            התחל ניתוח
+            {selectedProfile ? "שכתב עכשיו" : "התחל ניתוח"}
           </Button>
         </div>
       </DialogContent>
