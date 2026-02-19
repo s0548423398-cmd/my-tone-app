@@ -141,13 +141,17 @@ export async function registerRoutes(
 ): Promise<Server> {
   app.post("/api/rewrite", async (req, res) => {
     try {
-      const { text, toneId, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples, styles, customStyle } = req.body;
+      const { text, toneId, toneIds, length = "normal", audience, mode = "rewrite", persona = "general", gender = "neutral", intent, style_examples, styles, customStyle } = req.body;
 
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ message: "נא להזין טקסט" });
       }
 
-      if (!toneId || !tonePrompts[toneId]) {
+      const resolvedToneIds: string[] = Array.isArray(toneIds) && toneIds.length > 0
+        ? toneIds.filter((id: string) => tonePrompts[id])
+        : (toneId && tonePrompts[toneId] ? [toneId] : []);
+
+      if (resolvedToneIds.length === 0) {
         return res.status(400).json({ message: "טון לא תקין" });
       }
 
@@ -167,7 +171,16 @@ export async function registerRoutes(
       const writingStyleInstruction = buildStyleInstruction(styles, customStyle);
 
       const isReplyMode = mode === "reply";
-      const tonePrompt = tonePrompts[toneId];
+
+      let tonePrompt: string;
+      let blendingInstruction = "";
+      if (resolvedToneIds.length === 1) {
+        tonePrompt = tonePrompts[resolvedToneIds[0]];
+      } else {
+        const toneDescriptions = resolvedToneIds.map((id: string) => tonePrompts[id]);
+        tonePrompt = `כתוב את הטקסט על ידי שילוב הטונים הבאים יחד:\n${toneDescriptions.map((desc: string, i: number) => `${i + 1}. ${desc}`).join("\n")}`;
+        blendingInstruction = `\n- חובה: עליך ליצור תוצאה היברידית שמשקפת את כל הטונים שנבחרו. שלב את כולם בצורה אורגנית בטקסט אחד. לדוגמה, אם נבחרו "משפטי" ו"מצחיק", הטקסט צריך להיות מובנה כמו מסמך משפטי אבל כתוב בטון הומוריסטי. אל תכתוב גרסאות נפרדות - צור טקסט אחד משולב.`;
+      }
 
       let systemPrompt: string;
       let userContent: string;
@@ -184,18 +197,18 @@ export async function registerRoutes(
 - צור תשובה טבעית ואנושית שנשמעת כמו בן אדם אמיתי, לא כמו רובוט
 - התשובה צריכה להיות בטון שנבחר
 - החזר רק את התשובה, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}${writingStyleInstruction}`;
+- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${intentInstruction}${styleInstruction}${writingStyleInstruction}`;
 
         userContent = intent && intent.trim().length > 0
-          ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
-          : `כתוב תשובה להודעה הבאה בטון המבוקש.\n\nהטון: ${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
+          ? `כתוב תשובה להודעה הבאה בטון המבוקש.\n\n${tonePrompt}\n\nההודעה שהתקבלה:\n${text}\n\nהמטרה שלי בתגובה: ${intent.trim()}`
+          : `כתוב תשובה להודעה הבאה בטון המבוקש.\n\n${tonePrompt}\n\nההודעה שהתקבלה:\n${text}`;
       } else {
         systemPrompt = `אתה עוזר כתיבה מקצועי בעברית. תפקידך לשכתב טקסטים בטונים שונים.
 כללים:
 - כתוב אך ורק בעברית
 - שמור על המסר המקורי של הטקסט
 - החזר רק את הטקסט המשוכתב, ללא הסברים או הערות
-- ${lengthInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}${writingStyleInstruction}`;
+- ${lengthInstruction}${blendingInstruction}${audienceInstruction}${personaInstruction}${genderInstruction}${styleInstruction}${writingStyleInstruction}`;
 
         userContent = `${tonePrompt}\n\nהטקסט המקורי:\n${text}`;
       }
@@ -345,7 +358,7 @@ ${text}${intentContext}${styleReference}`;
 
   app.post("/api/refine", async (req, res) => {
     try {
-      const { previousOutput, refinementRequest, toneId, persona = "general", gender = "neutral" } = req.body;
+      const { previousOutput, refinementRequest, toneId, toneIds, persona = "general", gender = "neutral" } = req.body;
 
       if (!previousOutput || typeof previousOutput !== "string" || previousOutput.trim().length === 0) {
         return res.status(400).json({ message: "אין טקסט לשיפור" });
@@ -355,7 +368,18 @@ ${text}${intentContext}${styleReference}`;
         return res.status(400).json({ message: "נא לכתוב מה לשנות" });
       }
 
-      const tonePrompt = toneId && tonePrompts[toneId] ? tonePrompts[toneId] : "";
+      const resolvedRefToneIds: string[] = Array.isArray(toneIds) && toneIds.length > 0
+        ? toneIds.filter((id: string) => tonePrompts[id])
+        : (toneId && tonePrompts[toneId] ? [toneId] : []);
+
+      let toneContext = "";
+      if (resolvedRefToneIds.length === 1) {
+        toneContext = `\n- הטון הנוכחי: ${tonePrompts[resolvedRefToneIds[0]]}`;
+      } else if (resolvedRefToneIds.length > 1) {
+        const descs = resolvedRefToneIds.map((id: string) => tonePrompts[id]);
+        toneContext = `\n- הטונים הנוכחיים (שילוב): ${descs.join(" + ")}\n- שמור על השילוב ההיברידי של כל הטונים בטקסט המשופר.`;
+      }
+
       const personaInstruction = persona && personaInstructions[persona] ? `\n- ${personaInstructions[persona]}` : "";
       const genderInstruction = gender && genderInstructions[gender] ? `\n- חובה: ${genderInstructions[gender]}` : "";
 
@@ -364,7 +388,7 @@ ${text}${intentContext}${styleReference}`;
 - כתוב אך ורק בעברית
 - קיבלת טקסט שכבר נוצר קודם. תפקידך לערוך ולשפר אותו לפי בקשת המשתמש
 - אל תתחיל מחדש - עבוד על הטקסט הקיים ושנה רק את מה שהמשתמש מבקש
-- שמור על הטון והסגנון הקיימים אלא אם המשתמש מבקש במפורש לשנות אותם${tonePrompt ? `\n- הטון הנוכחי: ${tonePrompt}` : ""}${personaInstruction}${genderInstruction}
+- שמור על הטון והסגנון הקיימים אלא אם המשתמש מבקש במפורש לשנות אותם${toneContext}${personaInstruction}${genderInstruction}
 - החזר רק את הטקסט המעודכן, ללא הסברים או הערות`;
 
       const userContent = `הטקסט הקיים:\n${previousOutput}\n\nבקשת השינוי:\n${refinementRequest}`;

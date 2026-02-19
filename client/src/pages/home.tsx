@@ -335,8 +335,8 @@ export default function Home() {
   };
 
   const rewriteMutation = useMutation({
-    mutationFn: async ({ text, toneId, length, audience, mode, persona, gender, intent, style_examples, customStyle }: { text: string; toneId: string; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; customStyle?: string }) => {
-      const res = await apiRequest("POST", "/api/rewrite", { text, toneId, length, audience, mode, persona, gender, intent, style_examples, customStyle });
+    mutationFn: async ({ text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle }: { text: string; toneIds: string[]; length: LengthOption; audience: AudienceOption | null; mode: AppMode; persona: PersonaOption; gender: GenderOption; intent?: string; style_examples?: string[]; customStyle?: string }) => {
+      const res = await apiRequest("POST", "/api/rewrite", { text, toneIds, length, audience, mode, persona, gender, intent, style_examples, customStyle });
       return res.json();
     },
     onSuccess: (data: { rewrittenText: string }) => {
@@ -344,9 +344,9 @@ export default function Home() {
       setEnglishOutput("");
       setNikkudOutput("");
       setSummaryOutput("");
-      const tone = tones.find((t) => t.id === selectedTones[0]);
-      addToHistory(data.rewrittenText, tone?.hebrewLabel || "");
-      addToGlobalHistory(data.rewrittenText, "rewrite", tone?.hebrewLabel || "שכתוב");
+      const toneLabels = selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ");
+      addToHistory(data.rewrittenText, toneLabels || "");
+      addToGlobalHistory(data.rewrittenText, "rewrite", toneLabels || "שכתוב");
       setResultFadeIn(false);
       setViewMode("result");
       window.scrollTo({ top: 0 });
@@ -389,7 +389,7 @@ export default function Home() {
       const res = await apiRequest("POST", "/api/refine", {
         previousOutput,
         refinementRequest,
-        toneId: selectedTones[0] || undefined,
+        toneIds: selectedTones,
         persona: selectedPersona,
         gender: selectedGender,
       });
@@ -399,8 +399,8 @@ export default function Home() {
       setOutputText(data.refinedText);
       setRefinementText("");
       setShowCustomDetails(false);
-      const tone = tones.find((t) => t.id === selectedTones[0]);
-      addToHistory(data.refinedText, tone?.hebrewLabel || "");
+      const toneLabels = selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ");
+      addToHistory(data.refinedText, toneLabels || "");
     },
     onError: (error: Error) => {
       toast({
@@ -461,8 +461,8 @@ export default function Home() {
 
   const handleUseReplyOption = (text: string) => {
     setOutputText(text);
-    const tone = tones.find((t) => t.id === selectedTones[0]);
-    addToHistory(text, tone?.hebrewLabel || "ניתוח חברתי");
+    const toneLabels = selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ");
+    addToHistory(text, toneLabels || "ניתוח חברתי");
     setResultFadeIn(false);
     setViewMode("result");
     window.scrollTo({ top: 0 });
@@ -534,8 +534,7 @@ export default function Home() {
       });
       return;
     }
-    const primaryToneId = selectedTones[0];
-    rewriteMutation.mutate({ text: inputText, toneId: primaryToneId, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
+    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
     analyzeMutation.mutate({ text: inputText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
   };
 
@@ -676,9 +675,9 @@ export default function Home() {
             <div className="p-6">
               <div className="mb-4 flex items-center justify-between gap-2 flex-wrap" dir="rtl">
                 {selectedTones.length > 0 && (
-                  <div className="flex items-center gap-2" data-testid="result-tone-label">
-                    {(() => {
-                      const tone = tones.find((t) => t.id === selectedTones[0]);
+                  <div className="flex items-center gap-2 flex-wrap" data-testid="result-tone-label">
+                    {selectedTones.map((toneId, toneIdx) => {
+                      const tone = tones.find((t) => t.id === toneId);
                       if (!tone) return null;
                       const Icon = iconMap[tone.icon];
                       const tabTones = tonesForTab(tone.tab);
@@ -686,14 +685,15 @@ export default function Home() {
                       const color = getMosaicColor(tone.tab, idx);
                       const cs = mosaicStyles[color];
                       return (
-                        <>
+                        <span key={tone.id} className="flex items-center gap-1">
+                          {toneIdx > 0 && <span className="text-muted-foreground text-xs mx-0.5">+</span>}
                           {Icon && <Icon className={`h-4 w-4 ${cs.text} ${cs.darkText}`} />}
                           <span className={`text-sm font-bold ${cs.text} ${cs.darkText}`}>
                             {tone.hebrewLabel}
                           </span>
-                        </>
+                        </span>
                       );
-                    })()}
+                    })}
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -1563,7 +1563,7 @@ export default function Home() {
         open={showDesignLab}
         onOpenChange={setShowDesignLab}
         text={outputText}
-        toneLabel={selectedTones.length > 0 ? tones.find(t => t.id === selectedTones[0])?.hebrewLabel : undefined}
+        toneLabel={selectedTones.length > 0 ? selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ") : undefined}
       />
     </div>
   );
