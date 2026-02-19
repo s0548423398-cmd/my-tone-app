@@ -82,6 +82,8 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-19: Pre-Flight Modal - Decluttered main screen by moving audience/length/gender settings into a step-by-step modal that opens on Confirm click; 3 numbered steps with large clickable cards; Professional Blue theme; "התחל ניתוח" button triggers generation; main screen now shows only text input + tone grid + confirm button
+- 2026-02-19: Multi-Tone Blending Fix - All selected tones now sent as toneIds array to /api/rewrite; server builds blended prompt with explicit hybridization instruction; result view shows all tone labels with "+" separators; /api/refine also supports toneIds
 - 2026-02-19: Design & Publishing Lab - "עיצוב המכתב" button in result view opens DesignLabModal; 4 visual templates (מכתב רשמי, כרטיס ברכה, דף חלק, מודרני); 5 Hebrew fonts (Assistant, Rubik, Frank Ruhl Libre, Secular One, Miriam Libre); live preview; PDF export (html2pdf.js), Word export (docx + file-saver), Print dialog; full RTL; blue #0A5C99 theme; integrated across all modules (rewrite, greetings, expert)
 - 2026-02-19: Global Nikkud + Summarizer - "נקד טקסט" button adds full Hebrew vocalization via /api/nikkud; "סכם נושא" button generates tone-aware bullet-point summary via /api/summarize; both in OutputActions bar (blue #0A5C99 theme) across all modules (rewrite, greetings, expert, panic); results shown in blue-bordered cards below output
 - 2026-02-18: Voice Dictation - Mic button inside textarea (bottom-left, WhatsApp-style) using Web Speech API with Hebrew (he-IL); click to start/stop; real-time transcription; red pulse animation when active; blue (#0A5C99) default state; works on Chrome desktop + mobile

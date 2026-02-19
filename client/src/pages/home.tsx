@@ -6,6 +6,7 @@ import { addToGlobalHistory } from "@/lib/history";
 
 import OutputActions from "@/components/output-actions";
 import DesignLabModal from "@/components/design-lab-modal";
+import PreflightModal from "@/components/preflight-modal";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -63,38 +64,6 @@ const genderOptions: { value: GenderOption; label: string }[] = [
   { value: "plural-to-female", label: "רבים לאישה" },
 ];
 
-const personaOptions: { value: PersonaOption; label: string; icon: LucideIcon }[] = [
-  { value: "general", label: "כללי", icon: User },
-  { value: "blogger", label: "בלוגר", icon: PenLine },
-  { value: "journalist", label: "עיתונאי", icon: Newspaper },
-  { value: "marketer", label: "איש שיווק", icon: Megaphone },
-  { value: "academic", label: "סטודנט/אקדמאי", icon: GraduationCap },
-  { value: "writer", label: "סופר/משורר", icon: BookMarked },
-  { value: "lawyer", label: "עורך דין", icon: Scale },
-  { value: "techie", label: "איש הייטק", icon: Monitor },
-  { value: "customer-service", label: "נציג שירות לקוחות", icon: HeadphonesIcon },
-  { value: "teacher", label: "מורה / איש חינוך", icon: School },
-  { value: "hr", label: "מנהל משאבי אנוש (HR)", icon: UserRound },
-  { value: "realtor", label: 'מתווך נדל"ן', icon: HomeIcon },
-  { value: "food-blogger", label: "בלוגר אוכל / שף", icon: UtensilsCrossed },
-  { value: "coach", label: "מאמן אישי (Coach)", icon: Dumbbell },
-  { value: "financial", label: "יועץ פיננסי", icon: Banknote },
-  { value: "designer", label: "מעצב / יוצר", icon: Palette },
-  { value: "health", label: "איש מקצוע בתחום הבריאות", icon: Stethoscope },
-  { value: "technician", label: "בעל מקצוע / טכנאי", icon: Wrench },
-];
-
-const lengthOptions: { value: LengthOption; label: string }[] = [
-  { value: "short", label: "קצר" },
-  { value: "normal", label: "רגיל" },
-  { value: "detailed", label: "מפורט" },
-];
-
-const audienceOptions: { value: AudienceOption; label: string; icon: LucideIcon }[] = [
-  { value: "casual", label: "חבר/משפחה", icon: Users },
-  { value: "professional", label: "בוס/קולגה", icon: UserCog },
-  { value: "formal", label: "רשויות/זרים", icon: Building },
-];
 
 const tabOrder: ToneTab[] = ["professional", "creative", "personal", "social"];
 
@@ -176,6 +145,7 @@ export default function Home() {
   const [summaryOutput, setSummaryOutput] = useState("");
   const [customWritingStyle, setCustomWritingStyle] = useState("");
   const [showDesignLab, setShowDesignLab] = useState(false);
+  const [showPreflightModal, setShowPreflightModal] = useState(false);
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -534,7 +504,15 @@ export default function Home() {
       });
       return;
     }
-    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: selectedLength, audience: selectedAudience, mode: appMode, persona: selectedPersona, gender: selectedGender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
+    setShowPreflightModal(true);
+  };
+
+  const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender }) => {
+    setSelectedAudience(settings.audience);
+    setSelectedLength(settings.length);
+    setSelectedGender(settings.gender);
+    setShowPreflightModal(false);
+    rewriteMutation.mutate({ text: inputText, toneIds: selectedTones, length: settings.length, audience: settings.audience, mode: appMode, persona: selectedPersona, gender: settings.gender, intent: appMode === "reply" ? replyIntent : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, customStyle: customWritingStyle.trim() || undefined });
     analyzeMutation.mutate({ text: inputText, intent: appMode === "reply" ? (replyIntent || undefined) : undefined, style_examples: styleExamples.length > 0 ? styleExamples : undefined, mode: appMode });
   };
 
@@ -1156,119 +1134,6 @@ export default function Home() {
 
         </section>
 
-        <section className="mb-6">
-          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            קהל יעד
-          </h2>
-          <div className="flex justify-center" data-testid="control-audience">
-            <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
-              {audienceOptions.map((opt) => {
-                const AudIcon = opt.icon;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => setSelectedAudience(selectedAudience === opt.value ? null : opt.value)}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all ${
-                      selectedAudience === opt.value
-                        ? "bg-blue-600 text-white shadow-md"
-                        : "text-slate-600 dark:text-slate-300"
-                    }`}
-                    data-testid={`button-audience-${opt.value}`}
-                  >
-                    <AudIcon className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{opt.label}</span>
-                    <span className="sm:hidden">{opt.label.split("/")[0]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="mb-6">
-          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            אני כותב בתור:
-          </h2>
-          <div className="flex justify-center" data-testid="control-persona">
-            <Select
-              value={selectedPersona}
-              onValueChange={(v) => setSelectedPersona(v as PersonaOption)}
-              dir="rtl"
-            >
-              <SelectTrigger
-                className="w-full max-w-xs"
-                data-testid="select-persona-trigger"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {personaOptions.map((opt) => {
-                  const PIcon = opt.icon;
-                  return (
-                    <SelectItem key={opt.value} value={opt.value} data-testid={`select-persona-${opt.value}`}>
-                      <span className="flex items-center gap-2">
-                        <PIcon className="h-4 w-4" />
-                        {opt.label}
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
-        </section>
-
-        <section className="mb-8">
-          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            אורך התוצאה
-          </h2>
-          <div className="flex justify-center" data-testid="control-length">
-            <div className="inline-flex rounded-xl bg-blue-50 dark:bg-slate-800/90 p-1 gap-0">
-              {lengthOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setSelectedLength(opt.value)}
-                  className={`px-6 py-2 text-sm font-semibold rounded-lg transition-all ${
-                    selectedLength === opt.value
-                      ? "bg-blue-600 text-white shadow-md"
-                      : "text-slate-600 dark:text-slate-300"
-                  }`}
-                  data-testid={`button-length-${opt.value}`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mb-6">
-          <h2 className="mb-3 text-center text-sm font-bold text-muted-foreground tracking-wide">
-            פנייה (ממי למי):
-          </h2>
-          <div className="flex justify-center" data-testid="control-gender">
-            <Select
-              value={selectedGender}
-              onValueChange={(v) => setSelectedGender(v as GenderOption)}
-              dir="rtl"
-            >
-              <SelectTrigger
-                className="w-full max-w-xs"
-                data-testid="select-gender-trigger"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {genderOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} data-testid={`select-gender-${opt.value}`}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </section>
-
         <section className="mb-10">
           <h2 className="mb-5 text-center text-sm font-bold text-muted-foreground tracking-wide">
             {appMode === "reply" ? "בחרו טון לתשובה" : "בחרו טון"}
@@ -1564,6 +1429,13 @@ export default function Home() {
         onOpenChange={setShowDesignLab}
         text={outputText}
         toneLabel={selectedTones.length > 0 ? selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ") : undefined}
+      />
+
+      <PreflightModal
+        open={showPreflightModal}
+        onOpenChange={setShowPreflightModal}
+        onStart={handlePreflightStart}
+        isLoading={rewriteMutation.isPending}
       />
     </div>
   );
