@@ -532,11 +532,12 @@ export default function Home() {
   };
 
   const handlePreflightStart = (settings: { audience: typeof selectedAudience; length: typeof selectedLength; gender: typeof selectedGender }) => {
-    const mainText = inputText.trim();
+    const mainText = activeVaultProfile ? "" : inputText.trim();
+    const effectiveCurrentUpdate = activeVaultProfile ? inputText.trim() : vaultCurrentUpdate.trim();
     const deepContext = activeVaultProfile && vaultSessionFields
-      ? buildContextPrompt(vaultSessionFields, vaultCurrentUpdate.trim())
+      ? buildContextPrompt(vaultSessionFields, effectiveCurrentUpdate)
       : undefined;
-    const currentUpdate = vaultCurrentUpdate.trim();
+    const currentUpdate = effectiveCurrentUpdate;
 
     const hasMainText = mainText.length > 0;
     const hasDeepContext = !!deepContext && deepContext.trim().length > 0;
@@ -1079,20 +1080,6 @@ export default function Home() {
                   </div>
                 )}
 
-                <div className="bg-blue-50/50 dark:bg-blue-900/10 rounded-md p-3 border border-[#0A5C99]/10">
-                  <label className="text-xs font-bold text-[#0A5C99] dark:text-blue-400 block mb-2">
-                    תוספות ועדכונים לרגע זה
-                  </label>
-                  <Textarea
-                    value={vaultCurrentUpdate}
-                    onChange={(e) => setVaultCurrentUpdate(e.target.value)}
-                    placeholder='לדוגמה: "היום הוא לא הגיע לפגישה", "היום קיבלתי ממנו מייל כועס"'
-                    className="resize-none text-sm min-h-[60px]"
-                    rows={2}
-                    data-testid="input-vault-current-update"
-                  />
-                  <p className="text-[10px] text-muted-foreground mt-1">הוסיפו את ההקשר הספציפי של ההודעה שאתם רוצים לכתוב עכשיו</p>
-                </div>
               </div>
             </Card>
           </section>
@@ -1100,9 +1087,11 @@ export default function Home() {
 
         <section className="mb-10">
           <p className="mb-5 text-center text-muted-foreground">
-            {appMode === "reply"
-              ? "הדביקו את ההודעה שקיבלתם, בחרו טון - וקבלו תשובה מושלמת"
-              : "כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות"}
+            {activeVaultProfile
+              ? "כתבו מה קורה עכשיו, בחרו טון - והתיבה תעשה את השאר"
+              : appMode === "reply"
+                ? "הדביקו את ההודעה שקיבלתם, בחרו טון - וקבלו תשובה מושלמת"
+                : "כתבו את הטקסט שלכם, בחרו טון ואורך - וקבלו אותו במילים אחרות"}
           </p>
 
           <Card className={`overflow-visible shadow-md transition-all duration-300 ${
@@ -1112,19 +1101,26 @@ export default function Home() {
           }`}>
             <div className="p-5">
               <label className="block text-sm font-semibold text-muted-foreground mb-2" dir="rtl" data-testid="text-input-label">
-                {appMode === "reply"
-                  ? "מה שלחו לך? (הדבק כאן את ההודעה)"
-                  : "הטקסט שלכם"}
+                {activeVaultProfile
+                  ? "תוספות ועדכונים לרגע זה"
+                  : appMode === "reply"
+                    ? "מה שלחו לך? (הדבק כאן את ההודעה)"
+                    : "הטקסט שלכם"}
               </label>
+              {activeVaultProfile && (
+                <p className="text-[11px] text-muted-foreground mb-2" dir="rtl">הוסיפו את ההקשר הספציפי של ההודעה שאתם רוצים לכתוב עכשיו</p>
+              )}
               <div className="relative">
                 <Textarea
                   ref={textareaRef}
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder={appMode === "reply"
-                    ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
-                    : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
-                  className={`min-h-[160px] resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0 pl-12`}
+                  placeholder={activeVaultProfile
+                    ? 'לדוגמה: "היום הוא לא הגיע לפגישה", "היום קיבלתי ממנו מייל כועס"'
+                    : appMode === "reply"
+                      ? "לדוגמה: 'בא לך לצאת לקניות היום?'"
+                      : "הכניסו את הטקסט שלכם כאן, או בחרו תבנית מהתפריט..."}
+                  className={`${activeVaultProfile ? "min-h-[200px]" : "min-h-[160px]"} resize-y border-0 bg-transparent text-base leading-relaxed placeholder:text-muted-foreground/60 focus-visible:ring-0 pl-12`}
                   dir="rtl"
                   data-testid="input-text"
                 />
