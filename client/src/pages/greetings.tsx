@@ -6,6 +6,7 @@ import { type LengthOption } from "@/lib/styles";
 import { addToGlobalHistory } from "@/lib/history";
 import StyleMixer from "@/components/style-mixer";
 import OutputActions from "@/components/output-actions";
+import DesignLabModal from "@/components/design-lab-modal";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +15,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Copy, Check, RefreshCw,
+  Copy, Check, RefreshCw, Paintbrush,
   Apple, TreePine, Flame, PartyPopper, Wheat, Flower2,
   Cake, Heart, Baby, CloudRain, type LucideIcon,
 } from "lucide-react";
@@ -38,6 +39,7 @@ export default function Greetings() {
   const [englishOutput, setEnglishOutput] = useState("");
   const [nikkudOutput, setNikkudOutput] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
+  const [showDesignLab, setShowDesignLab] = useState(false);
 
   const greetingMutation = useMutation({
     mutationFn: async (payload: { eventId: string; recipientId: string; extra?: string; styles?: string[]; customStyle?: string; length?: string }) => {
@@ -246,8 +248,25 @@ export default function Greetings() {
               <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-greeting-en" />
             </div>
           )}
+          <div className="flex justify-center mt-4">
+            <Button
+              onClick={() => setShowDesignLab(true)}
+              className="bg-[#0A5C99] text-white border-[#0A5C99]"
+              data-testid="button-design-lab-greeting"
+            >
+              <Paintbrush className="h-4 w-4 ml-2" />
+              עיצוב המכתב
+            </Button>
+          </div>
         </Card>
       )}
+
+      <DesignLabModal
+        open={showDesignLab}
+        onOpenChange={setShowDesignLab}
+        text={outputText}
+        toneLabel={selectedEvent ? holidayEvents.find(e => e.id === selectedEvent)?.label : undefined}
+      />
     </div>
   );
 }

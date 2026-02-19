@@ -82,6 +82,7 @@ server/
 - Hebrew fonts: Assistant, Heebo
 
 ## Recent Changes
+- 2026-02-19: Design & Publishing Lab - "עיצוב המכתב" button in result view opens DesignLabModal; 4 visual templates (מכתב רשמי, כרטיס ברכה, דף חלק, מודרני); 5 Hebrew fonts (Assistant, Rubik, Frank Ruhl Libre, Secular One, Miriam Libre); live preview; PDF export (html2pdf.js), Word export (docx + file-saver), Print dialog; full RTL; blue #0A5C99 theme; integrated across all modules (rewrite, greetings, expert)
 - 2026-02-19: Global Nikkud + Summarizer - "נקד טקסט" button adds full Hebrew vocalization via /api/nikkud; "סכם נושא" button generates tone-aware bullet-point summary via /api/summarize; both in OutputActions bar (blue #0A5C99 theme) across all modules (rewrite, greetings, expert, panic); results shown in blue-bordered cards below output
 - 2026-02-18: Voice Dictation - Mic button inside textarea (bottom-left, WhatsApp-style) using Web Speech API with Hebrew (he-IL); click to start/stop; real-time transcription; red pulse animation when active; blue (#0A5C99) default state; works on Chrome desktop + mobile
 - 2026-02-18: Multi-Select Tone Cards + Confirm Flow - Tone cards now multi-selectable with blue checkmark badge + thick border; small style chips removed; confirm button ("אישור") with count appears when tones selected; clicking confirm triggers rewrite (first tone) + analysis; analysis + recommended versions moved exclusively to Result Page; bottom back button removed from result page; custom style input kept below tone grid

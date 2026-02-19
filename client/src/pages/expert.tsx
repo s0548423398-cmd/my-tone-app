@@ -6,6 +6,7 @@ import { type LengthOption } from "@/lib/styles";
 import { addToGlobalHistory } from "@/lib/history";
 import StyleMixer from "@/components/style-mixer";
 import OutputActions from "@/components/output-actions";
+import DesignLabModal from "@/components/design-lab-modal";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +16,7 @@ import {
   Scale, Newspaper, PenLine, Home, GraduationCap,
   Monitor, Stethoscope, Users, Target, UtensilsCrossed,
   Dumbbell, Calculator, Palette, Music, ShoppingBag,
-  type LucideIcon,
+  Paintbrush, type LucideIcon,
 } from "lucide-react";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -46,6 +47,7 @@ export default function Expert() {
   const [englishOutput, setEnglishOutput] = useState("");
   const [nikkudOutput, setNikkudOutput] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
+  const [showDesignLab, setShowDesignLab] = useState(false);
   const outputRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -321,8 +323,25 @@ export default function Expert() {
               <OutputActions text={englishOutput} showFavorite={false} showEnglishPolisher={false} testIdSuffix="-expert-en" />
             </div>
           )}
+          <div className="flex justify-center mt-4">
+            <Button
+              onClick={() => setShowDesignLab(true)}
+              className="bg-[#0A5C99] text-white border-[#0A5C99]"
+              data-testid="button-design-lab-expert"
+            >
+              <Paintbrush className="h-4 w-4 ml-2" />
+              עיצוב המכתב
+            </Button>
+          </div>
         </Card>
       )}
+
+      <DesignLabModal
+        open={showDesignLab}
+        onOpenChange={setShowDesignLab}
+        text={outputText}
+        toneLabel={selectedTool?.label}
+      />
     </div>
   );
 }

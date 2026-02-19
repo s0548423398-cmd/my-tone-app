@@ -5,6 +5,7 @@ import { tones, mosaicStyles, getMosaicColor, tabLabels, type Tone, type ToneTab
 import { addToGlobalHistory } from "@/lib/history";
 
 import OutputActions from "@/components/output-actions";
+import DesignLabModal from "@/components/design-lab-modal";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import {
   AlertTriangle, Clock, XCircle, MessageSquare, Siren,
   HeartCrack, Wifi, CalendarX, TrendingUp, MessageSquareDashed,
   ThermometerSun, LogOut, BellRing, ShieldCheck, HandMetal,
-  ArrowRight, RotateCw,
+  ArrowRight, RotateCw, Paintbrush,
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -174,6 +175,7 @@ export default function Home() {
   const [nikkudOutput, setNikkudOutput] = useState("");
   const [summaryOutput, setSummaryOutput] = useState("");
   const [customWritingStyle, setCustomWritingStyle] = useState("");
+  const [showDesignLab, setShowDesignLab] = useState(false);
   const [viewMode, setViewMode] = useState<"input" | "result">("input");
   const [resultFadeIn, setResultFadeIn] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -831,6 +833,17 @@ export default function Home() {
                 </Button>
               </div>
             )}
+          </div>
+
+          <div className="flex justify-center mb-6">
+            <Button
+              onClick={() => setShowDesignLab(true)}
+              className="bg-[#0A5C99] text-white border-[#0A5C99]"
+              data-testid="button-design-lab"
+            >
+              <Paintbrush className="h-4 w-4 ml-2" />
+              עיצוב המכתב
+            </Button>
           </div>
 
           {analysisResult && analysisResult.reply_options && analysisResult.reply_options.length > 0 && (
@@ -1545,6 +1558,13 @@ export default function Home() {
           </div>
         </>
       )}
+
+      <DesignLabModal
+        open={showDesignLab}
+        onOpenChange={setShowDesignLab}
+        text={outputText}
+        toneLabel={selectedTones.length > 0 ? tones.find(t => t.id === selectedTones[0])?.hebrewLabel : undefined}
+      />
     </div>
   );
 }
