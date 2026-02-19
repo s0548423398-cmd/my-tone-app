@@ -265,7 +265,6 @@ export default function Greetings() {
         open={showDesignLab}
         onOpenChange={setShowDesignLab}
         text={outputText}
-        toneLabel={selectedEvent ? holidayEvents.find(e => e.id === selectedEvent)?.label : undefined}
       />
     </div>
   );

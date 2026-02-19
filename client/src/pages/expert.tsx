@@ -340,7 +340,6 @@ export default function Expert() {
         open={showDesignLab}
         onOpenChange={setShowDesignLab}
         text={outputText}
-        toneLabel={selectedTool?.label}
       />
     </div>
   );

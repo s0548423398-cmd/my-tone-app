@@ -1562,7 +1562,6 @@ export default function Home() {
         open={showDesignLab}
         onOpenChange={setShowDesignLab}
         text={outputText}
-        toneLabel={selectedTones.length > 0 ? selectedTones.map(id => tones.find(t => t.id === id)?.hebrewLabel).filter(Boolean).join(" + ") : undefined}
       />
 
       <PreflightModal

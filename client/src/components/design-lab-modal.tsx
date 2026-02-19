@@ -3,22 +3,25 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, FileDown, Printer, Loader2, Sparkles, PartyPopper, Briefcase, Eraser } from "lucide-react";
+import { FileText, FileDown, Printer, Loader2, Sparkles, PartyPopper, Briefcase, Eraser, Heart, Leaf } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 interface DesignLabModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   text: string;
-  toneLabel?: string;
 }
 
 type TemplateId = "formal" | "greeting" | "blank" | "modern";
 type FontId = "assistant" | "rubik" | "frank" | "secular" | "miriam";
-type ThemeMode = "auto" | "festive" | "formal" | "clean";
+type ThemeMode = "auto" | "festive" | "personal" | "nature" | "formal" | "clean";
 type ThemeId = "purim" | "passover" | "rosh-hashana" | "sukkot" | "hanukkah" | "shavuot"
   | "wedding" | "baby" | "birthday" | "condolences"
-  | "formal-legal" | "formal-business" | "formal-academic" | "clean";
+  | "tu-bishvat" | "yom-haatzmaut" | "lag-baomer" | "shabbat" | "jerusalem"
+  | "graduation" | "retirement" | "anniversary" | "bar-mitzvah" | "engagement" | "housewarming" | "memorial"
+  | "spring-flowers" | "autumn-leaves" | "ocean" | "starry-night" | "desert" | "rain"
+  | "formal-legal" | "formal-business" | "formal-academic" | "formal-medical" | "formal-tech" | "formal-education" | "formal-military"
+  | "clean";
 
 const templates: { id: TemplateId; label: string; description: string }[] = [
   { id: "formal", label: "מכתב רשמי", description: "כותרות מקצועיות, ריווח שורות ושוליים רשמיים" },
@@ -37,8 +40,10 @@ const fonts: { id: FontId; label: string; family: string }[] = [
 
 const themeModes: { id: ThemeMode; label: string; icon: typeof Sparkles }[] = [
   { id: "auto", label: "אוטומטי (בינה מלאכותית)", icon: Sparkles },
-  { id: "festive", label: "חגיגי", icon: PartyPopper },
-  { id: "formal", label: "רשמי", icon: Briefcase },
+  { id: "festive", label: "חגים ואירועים", icon: PartyPopper },
+  { id: "personal", label: "אירועי חיים", icon: Heart },
+  { id: "nature", label: "טבע ועונות", icon: Leaf },
+  { id: "formal", label: "רשמי ומקצועי", icon: Briefcase },
   { id: "clean", label: "נקי", icon: Eraser },
 ];
 
@@ -49,16 +54,44 @@ const festiveSubThemes: { id: ThemeId; label: string }[] = [
   { id: "sukkot", label: "סוכות" },
   { id: "hanukkah", label: "חנוכה" },
   { id: "shavuot", label: "שבועות" },
-  { id: "wedding", label: "חתונה" },
-  { id: "baby", label: "לידה" },
+  { id: "tu-bishvat", label: 'ט"ו בשבט' },
+  { id: "yom-haatzmaut", label: "יום העצמאות" },
+  { id: "lag-baomer", label: 'ל"ג בעומר' },
+  { id: "shabbat", label: "שבת" },
+  { id: "jerusalem", label: "ירושלים" },
   { id: "birthday", label: "יום הולדת" },
   { id: "condolences", label: "ניחומים" },
+];
+
+const personalSubThemes: { id: ThemeId; label: string }[] = [
+  { id: "wedding", label: "חתונה" },
+  { id: "engagement", label: "אירוסין" },
+  { id: "baby", label: "לידה" },
+  { id: "bar-mitzvah", label: "בר/בת מצווה" },
+  { id: "graduation", label: "סיום לימודים" },
+  { id: "retirement", label: "פרישה" },
+  { id: "anniversary", label: "יום נישואין" },
+  { id: "housewarming", label: "חנוכת בית" },
+  { id: "memorial", label: "יום זיכרון" },
+];
+
+const natureSubThemes: { id: ThemeId; label: string }[] = [
+  { id: "spring-flowers", label: "אביב ופרחים" },
+  { id: "autumn-leaves", label: "סתיו ועלים" },
+  { id: "ocean", label: "ים וגלים" },
+  { id: "starry-night", label: "לילה וכוכבים" },
+  { id: "desert", label: "מדבר" },
+  { id: "rain", label: "גשם" },
 ];
 
 const formalSubThemes: { id: ThemeId; label: string }[] = [
   { id: "formal-legal", label: "משפטי" },
   { id: "formal-business", label: "עסקי" },
   { id: "formal-academic", label: "אקדמי" },
+  { id: "formal-medical", label: "רפואי" },
+  { id: "formal-tech", label: "טכנולוגי" },
+  { id: "formal-education", label: "חינוכי" },
+  { id: "formal-military", label: "צבאי / ביטחוני" },
 ];
 
 function getThemeSvgBackground(themeId: ThemeId): string {
@@ -265,6 +298,314 @@ function getThemeSvgBackground(themeId: ThemeId): string {
         </defs>
         <rect width="100%" height="100%" fill="url(#academic-pattern)"/>
       </svg>`;
+    case "tu-bishvat":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="tu-bishvat-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <line x1="35" y1="60" x2="35" y2="20" stroke="#5D4037" stroke-width="1.5" opacity="0.08"/>
+            <path d="M25,25 Q35,10 45,25" fill="none" stroke="#27AE60" stroke-width="1.2" opacity="0.1"/>
+            <path d="M20,35 Q35,18 50,35" fill="none" stroke="#27AE60" stroke-width="0.8" opacity="0.07"/>
+            <circle cx="100" cy="40" r="6" fill="#C0392B" opacity="0.05"/>
+            <circle cx="90" cy="50" r="5" fill="#8E44AD" opacity="0.04"/>
+            <circle cx="95" cy="100" r="4" fill="#F39C12" opacity="0.05"/>
+            <path d="M30,100 Q35,90 40,100" fill="none" stroke="#27AE60" stroke-width="1" opacity="0.06"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#tu-bishvat-pattern)"/>
+      </svg>`;
+    case "yom-haatzmaut":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="yom-haatzmaut-pattern" x="0" y="0" width="150" height="150" patternUnits="userSpaceOnUse">
+            <polygon points="75,15 80,30 95,30 83,40 87,55 75,46 63,55 67,40 55,30 70,30" fill="none" stroke="#0038b8" stroke-width="1" opacity="0.08"/>
+            <line x1="20" y1="80" x2="130" y2="80" stroke="#0038b8" stroke-width="0.5" opacity="0.04"/>
+            <line x1="20" y1="85" x2="130" y2="85" stroke="#0038b8" stroke-width="0.5" opacity="0.04"/>
+            <circle cx="30" cy="120" r="3" fill="#0038b8" opacity="0.04"/>
+            <circle cx="120" cy="120" r="3" fill="#0038b8" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#yom-haatzmaut-pattern)"/>
+      </svg>`;
+    case "lag-baomer":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="lag-baomer-pattern" x="0" y="0" width="130" height="130" patternUnits="userSpaceOnUse">
+            <path d="M60,60 L65,40 L70,60" fill="none" stroke="#E67E22" stroke-width="1.2" opacity="0.1"/>
+            <path d="M55,65 Q65,30 75,65" fill="none" stroke="#F39C12" stroke-width="0.8" opacity="0.06"/>
+            <path d="M50,70 Q65,25 80,70" fill="none" stroke="#E74C3C" stroke-width="0.6" opacity="0.05"/>
+            <path d="M30,100 C35,90 40,85 45,90" fill="none" stroke="#8B7355" stroke-width="0.8" opacity="0.06"/>
+            <circle cx="100" cy="30" r="4" fill="#F39C12" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#lag-baomer-pattern)"/>
+      </svg>`;
+    case "shabbat":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="shabbat-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <rect x="55" y="50" width="4" height="25" fill="#D4AF37" opacity="0.07"/>
+            <rect x="75" y="50" width="4" height="25" fill="#D4AF37" opacity="0.07"/>
+            <ellipse cx="57" cy="48" rx="3" ry="5" fill="#F39C12" opacity="0.06"/>
+            <ellipse cx="77" cy="48" rx="3" ry="5" fill="#F39C12" opacity="0.06"/>
+            <line x1="50" y1="75" x2="84" y2="75" stroke="#D4AF37" stroke-width="1" opacity="0.06"/>
+            <polygon points="67,15 72,28 85,28 74,36 78,48 67,40 56,48 60,36 49,28 62,28" fill="none" stroke="#D4AF37" stroke-width="0.8" opacity="0.05"/>
+            <path d="M25,110 Q35,100 45,110 Q55,100 65,110" fill="none" stroke="#8B7355" stroke-width="0.8" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#shabbat-pattern)"/>
+      </svg>`;
+    case "jerusalem":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="jerusalem-pattern" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">
+            <rect x="30" y="70" width="20" height="40" fill="none" stroke="#C9A96E" stroke-width="1" opacity="0.07"/>
+            <path d="M35,70 L40,60 L45,70" fill="none" stroke="#C9A96E" stroke-width="0.8" opacity="0.06"/>
+            <rect x="70" y="80" width="25" height="30" fill="none" stroke="#C9A96E" stroke-width="1" opacity="0.06"/>
+            <path d="M75,80 L82.5,65 L90,80" fill="none" stroke="#C9A96E" stroke-width="0.8" opacity="0.06"/>
+            <rect x="110" y="75" width="15" height="35" fill="none" stroke="#C9A96E" stroke-width="0.8" opacity="0.05"/>
+            <line x1="20" y1="110" x2="140" y2="110" stroke="#C9A96E" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="130" cy="30" r="8" fill="none" stroke="#D4AF37" stroke-width="0.6" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#jerusalem-pattern)"/>
+      </svg>`;
+    case "graduation":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="graduation-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <rect x="60" y="50" width="30" height="6" fill="none" stroke="#2c3e50" stroke-width="1" opacity="0.07"/>
+            <path d="M60,53 L75,42 L90,53" fill="none" stroke="#2c3e50" stroke-width="0.8" opacity="0.06"/>
+            <line x1="90" y1="53" x2="95" y2="65" stroke="#2c3e50" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="95" cy="67" r="2" fill="#2c3e50" opacity="0.05"/>
+            <polygon points="40,100 45,88 50,100" fill="none" stroke="#D4AF37" stroke-width="0.8" opacity="0.06"/>
+            <polygon points="100,100 105,88 110,100" fill="none" stroke="#D4AF37" stroke-width="0.8" opacity="0.06"/>
+            <circle cx="30" cy="30" r="6" fill="none" stroke="#27AE60" stroke-width="0.6" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#graduation-pattern)"/>
+      </svg>`;
+    case "retirement":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="retirement-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <circle cx="70" cy="40" r="12" fill="none" stroke="#D4AF37" stroke-width="0.8" opacity="0.06"/>
+            <circle cx="70" cy="40" r="8" fill="none" stroke="#D4AF37" stroke-width="0.5" opacity="0.04"/>
+            <line x1="70" y1="32" x2="70" y2="40" stroke="#D4AF37" stroke-width="0.6" opacity="0.05"/>
+            <line x1="70" y1="40" x2="76" y2="38" stroke="#D4AF37" stroke-width="0.4" opacity="0.04"/>
+            <path d="M30,95 Q50,80 70,95 Q90,80 110,95" fill="none" stroke="#27AE60" stroke-width="0.8" opacity="0.05"/>
+            <circle cx="40" cy="90" r="3" fill="#E74C3C" opacity="0.04"/>
+            <circle cx="100" cy="88" r="3" fill="#3498DB" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#retirement-pattern)"/>
+      </svg>`;
+    case "anniversary":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="anniversary-pattern" x="0" y="0" width="130" height="130" patternUnits="userSpaceOnUse">
+            <path d="M55,35 C55,25 70,25 70,35 C70,45 55,55 55,55 C55,55 40,45 40,35 C40,25 55,25 55,35" fill="none" stroke="#C0392B" stroke-width="0.8" opacity="0.07"/>
+            <path d="M85,35 C85,28 95,28 95,35 C95,42 85,48 85,48 C85,48 75,42 75,35 C75,28 85,28 85,35" fill="none" stroke="#C0392B" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="90" cy="95" r="8" fill="none" stroke="#D4AF37" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="90" cy="95" r="5" fill="none" stroke="#D4AF37" stroke-width="0.4" opacity="0.04"/>
+            <circle cx="40" cy="100" r="3" fill="#D4AF37" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#anniversary-pattern)"/>
+      </svg>`;
+    case "bar-mitzvah":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="bar-mitzvah-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <polygon points="70,20 75,33 88,33 78,42 82,55 70,47 58,55 62,42 52,33 65,33" fill="none" stroke="#0038b8" stroke-width="0.8" opacity="0.07"/>
+            <rect x="55" y="70" width="30" height="40" rx="2" fill="none" stroke="#8B7355" stroke-width="0.8" opacity="0.05"/>
+            <line x1="60" y1="78" x2="80" y2="78" stroke="#8B7355" stroke-width="0.4" opacity="0.04"/>
+            <line x1="60" y1="85" x2="80" y2="85" stroke="#8B7355" stroke-width="0.4" opacity="0.04"/>
+            <circle cx="30" cy="110" r="3" fill="#D4AF37" opacity="0.04"/>
+            <circle cx="110" cy="110" r="3" fill="#D4AF37" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#bar-mitzvah-pattern)"/>
+      </svg>`;
+    case "engagement":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="engagement-pattern" x="0" y="0" width="130" height="130" patternUnits="userSpaceOnUse">
+            <circle cx="65" cy="50" r="12" fill="none" stroke="#D4AF37" stroke-width="0.8" opacity="0.07"/>
+            <circle cx="65" cy="38" r="4" fill="none" stroke="#D4AF37" stroke-width="0.6" opacity="0.06"/>
+            <path d="M61,38 L65,32 L69,38" fill="none" stroke="#D4AF37" stroke-width="0.5" opacity="0.05"/>
+            <path d="M25,90 Q35,80 45,90" fill="none" stroke="#E8B4C8" stroke-width="0.8" opacity="0.06"/>
+            <path d="M85,95 Q95,85 105,95" fill="none" stroke="#E8B4C8" stroke-width="0.8" opacity="0.06"/>
+            <circle cx="30" cy="30" r="2" fill="#D4AF37" opacity="0.04"/>
+            <circle cx="100" cy="25" r="2" fill="#D4AF37" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#engagement-pattern)"/>
+      </svg>`;
+    case "housewarming":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="housewarming-pattern" x="0" y="0" width="140" height="140" patternUnits="userSpaceOnUse">
+            <path d="M60,50 L75,35 L90,50" fill="none" stroke="#8B7355" stroke-width="1" opacity="0.07"/>
+            <rect x="63" y="50" width="24" height="20" fill="none" stroke="#8B7355" stroke-width="0.8" opacity="0.06"/>
+            <rect x="71" y="58" width="8" height="12" fill="none" stroke="#8B7355" stroke-width="0.6" opacity="0.05"/>
+            <path d="M30,100 Q40,90 50,100" fill="none" stroke="#27AE60" stroke-width="0.8" opacity="0.05"/>
+            <path d="M90,105 Q100,95 110,105" fill="none" stroke="#27AE60" stroke-width="0.8" opacity="0.05"/>
+            <circle cx="40" cy="30" r="5" fill="#F39C12" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#housewarming-pattern)"/>
+      </svg>`;
+    case "memorial":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="memorial-pattern" x="0" y="0" width="150" height="150" patternUnits="userSpaceOnUse">
+            <path d="M70,40 Q75,25 80,40" fill="none" stroke="#7f8c8d" stroke-width="0.8" opacity="0.06"/>
+            <line x1="75" y1="40" x2="75" y2="60" stroke="#7f8c8d" stroke-width="0.6" opacity="0.05"/>
+            <path d="M67,45 Q75,38 83,45" fill="none" stroke="#7f8c8d" stroke-width="0.5" opacity="0.04"/>
+            <rect x="60" y="90" width="30" height="3" rx="1" fill="#7f8c8d" opacity="0.04"/>
+            <circle cx="35" cy="110" r="2" fill="#95a5a6" opacity="0.04"/>
+            <circle cx="115" cy="110" r="2" fill="#95a5a6" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#memorial-pattern)"/>
+      </svg>`;
+    case "spring-flowers":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="spring-pattern" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
+            <circle cx="30" cy="30" r="6" fill="none" stroke="#E91E63" stroke-width="0.8" opacity="0.08"/>
+            <circle cx="30" cy="30" r="2" fill="#F39C12" opacity="0.06"/>
+            <circle cx="90" cy="40" r="5" fill="none" stroke="#9B59B6" stroke-width="0.7" opacity="0.07"/>
+            <circle cx="90" cy="40" r="2" fill="#F39C12" opacity="0.05"/>
+            <path d="M55,80 Q60,65 65,80" fill="none" stroke="#27AE60" stroke-width="0.8" opacity="0.06"/>
+            <line x1="60" y1="80" x2="60" y2="95" stroke="#27AE60" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="60" cy="75" r="4" fill="none" stroke="#E91E63" stroke-width="0.6" opacity="0.06"/>
+            <circle cx="40" cy="100" r="3" fill="none" stroke="#FF9800" stroke-width="0.5" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#spring-pattern)"/>
+      </svg>`;
+    case "autumn-leaves":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="autumn-pattern" x="0" y="0" width="130" height="130" patternUnits="userSpaceOnUse">
+            <path d="M30,40 C35,25 50,30 40,45 C50,35 55,50 40,50 Z" fill="none" stroke="#E67E22" stroke-width="0.8" opacity="0.08"/>
+            <line x1="35" y1="35" x2="40" y2="50" stroke="#E67E22" stroke-width="0.4" opacity="0.06"/>
+            <path d="M90,30 C92,20 105,25 98,38 C105,30 108,45 95,42 Z" fill="none" stroke="#C0392B" stroke-width="0.7" opacity="0.07"/>
+            <path d="M60,90 C63,78 75,82 68,92 C75,85 78,98 65,95 Z" fill="none" stroke="#D4AC0D" stroke-width="0.7" opacity="0.06"/>
+            <circle cx="110" cy="100" r="2" fill="#8B7355" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#autumn-pattern)"/>
+      </svg>`;
+    case "ocean":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="ocean-pattern" x="0" y="0" width="160" height="80" patternUnits="userSpaceOnUse">
+            <path d="M0,40 Q20,30 40,40 Q60,50 80,40 Q100,30 120,40 Q140,50 160,40" fill="none" stroke="#2980B9" stroke-width="1" opacity="0.07"/>
+            <path d="M0,55 Q20,45 40,55 Q60,65 80,55 Q100,45 120,55 Q140,65 160,55" fill="none" stroke="#3498DB" stroke-width="0.8" opacity="0.05"/>
+            <path d="M0,25 Q20,15 40,25 Q60,35 80,25 Q100,15 120,25 Q140,35 160,25" fill="none" stroke="#1ABC9C" stroke-width="0.6" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#ocean-pattern)"/>
+      </svg>`;
+    case "starry-night":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="starry-pattern" x="0" y="0" width="150" height="150" patternUnits="userSpaceOnUse">
+            <circle cx="25" cy="25" r="1.5" fill="#F1C40F" opacity="0.08"/>
+            <circle cx="75" cy="15" r="1" fill="#F1C40F" opacity="0.06"/>
+            <circle cx="130" cy="35" r="1.5" fill="#F1C40F" opacity="0.07"/>
+            <circle cx="45" cy="70" r="1" fill="#F1C40F" opacity="0.05"/>
+            <circle cx="110" cy="80" r="1.5" fill="#F1C40F" opacity="0.06"/>
+            <circle cx="20" cy="110" r="1" fill="#F1C40F" opacity="0.07"/>
+            <circle cx="85" cy="120" r="1.5" fill="#F1C40F" opacity="0.05"/>
+            <circle cx="140" cy="105" r="1" fill="#F1C40F" opacity="0.06"/>
+            <path d="M60,100 Q70,95 80,100" fill="none" stroke="#34495e" stroke-width="0.6" opacity="0.04"/>
+            <circle cx="95" cy="50" r="8" fill="none" stroke="#F1C40F" stroke-width="0.4" opacity="0.04"/>
+            <circle cx="95" cy="50" r="6" fill="none" stroke="#F1C40F" stroke-width="0.3" opacity="0.03"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#starry-pattern)"/>
+      </svg>`;
+    case "desert":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="desert-pattern" x="0" y="0" width="180" height="100" patternUnits="userSpaceOnUse">
+            <path d="M0,70 Q30,50 60,65 Q90,80 120,60 Q150,45 180,65" fill="none" stroke="#C9A96E" stroke-width="1" opacity="0.07"/>
+            <path d="M0,85 Q40,70 80,80 Q120,90 160,75 L180,78" fill="none" stroke="#D4AC0D" stroke-width="0.6" opacity="0.04"/>
+            <circle cx="140" cy="20" r="8" fill="none" stroke="#F39C12" stroke-width="0.6" opacity="0.05"/>
+            <circle cx="50" cy="55" r="2" fill="#8B7355" opacity="0.04"/>
+            <circle cx="130" cy="50" r="1.5" fill="#8B7355" opacity="0.03"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#desert-pattern)"/>
+      </svg>`;
+    case "rain":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="rain-pattern" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
+            <line x1="20" y1="10" x2="18" y2="25" stroke="#5DADE2" stroke-width="0.8" opacity="0.07"/>
+            <line x1="50" y1="5" x2="48" y2="20" stroke="#5DADE2" stroke-width="0.8" opacity="0.06"/>
+            <line x1="35" y1="40" x2="33" y2="55" stroke="#5DADE2" stroke-width="0.8" opacity="0.05"/>
+            <line x1="65" y1="45" x2="63" y2="60" stroke="#5DADE2" stroke-width="0.8" opacity="0.06"/>
+            <line x1="10" y1="60" x2="8" y2="75" stroke="#5DADE2" stroke-width="0.8" opacity="0.05"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#rain-pattern)"/>
+      </svg>`;
+    case "formal-medical":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="medical-pattern" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">
+            <line x1="75" y1="60" x2="75" y2="100" stroke="#2980B9" stroke-width="1.2" opacity="0.05"/>
+            <line x1="55" y1="80" x2="95" y2="80" stroke="#2980B9" stroke-width="1.2" opacity="0.05"/>
+            <circle cx="75" cy="80" r="18" fill="none" stroke="#2980B9" stroke-width="0.5" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#medical-pattern)"/>
+      </svg>`;
+    case "formal-tech":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="tech-pattern" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+            <circle cx="50" cy="50" r="3" fill="none" stroke="#2c3e50" stroke-width="0.5" opacity="0.05"/>
+            <line x1="50" y1="0" x2="50" y2="47" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="53" y1="50" x2="100" y2="50" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="50" y1="53" x2="50" y2="100" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="0" y1="50" x2="47" y2="50" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#tech-pattern)"/>
+      </svg>`;
+    case "formal-education":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="education-pattern" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">
+            <rect x="60" y="40" width="40" height="50" rx="2" fill="none" stroke="#2c3e50" stroke-width="0.6" opacity="0.04"/>
+            <line x1="67" y1="50" x2="93" y2="50" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="67" y1="57" x2="93" y2="57" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="67" y1="64" x2="88" y2="64" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <line x1="67" y1="71" x2="90" y2="71" stroke="#2c3e50" stroke-width="0.3" opacity="0.03"/>
+            <path d="M70,120 L80,108 L90,120" fill="none" stroke="#E67E22" stroke-width="0.6" opacity="0.04"/>
+            <line x1="80" y1="108" x2="80" y2="100" stroke="#E67E22" stroke-width="0.4" opacity="0.03"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#education-pattern)"/>
+      </svg>`;
+    case "formal-military":
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+        <defs>
+          <pattern id="military-pattern" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">
+            <polygon points="80,30 85,42 98,42 88,50 92,62 80,54 68,62 72,50 62,42 75,42" fill="none" stroke="#556B2F" stroke-width="0.8" opacity="0.06"/>
+            <line x1="40" y1="100" x2="120" y2="100" stroke="#556B2F" stroke-width="0.4" opacity="0.04"/>
+            <line x1="40" y1="105" x2="120" y2="105" stroke="#556B2F" stroke-width="0.4" opacity="0.04"/>
+            <circle cx="40" cy="40" r="3" fill="none" stroke="#556B2F" stroke-width="0.5" opacity="0.04"/>
+            <circle cx="120" cy="40" r="3" fill="none" stroke="#556B2F" stroke-width="0.5" opacity="0.04"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#military-pattern)"/>
+      </svg>`;
     case "clean":
     default:
       return "";
@@ -299,6 +640,50 @@ function getThemeBorderStyle(themeId: ThemeId): React.CSSProperties {
       return { borderTop: "2px solid rgba(52, 73, 94, 0.15)", borderBottom: "1px solid rgba(52, 73, 94, 0.08)" };
     case "formal-academic":
       return { borderTop: "2px solid rgba(44, 62, 80, 0.12)", borderBottom: "1px solid rgba(44, 62, 80, 0.08)" };
+    case "formal-medical":
+      return { borderTop: "2px solid rgba(41, 128, 185, 0.12)", borderBottom: "1px solid rgba(41, 128, 185, 0.06)" };
+    case "formal-tech":
+      return { border: "1px solid rgba(44, 62, 80, 0.08)" };
+    case "formal-education":
+      return { borderTop: "2px solid rgba(44, 62, 80, 0.1)", borderBottom: "1px solid rgba(44, 62, 80, 0.06)" };
+    case "formal-military":
+      return { borderTop: "2px solid rgba(85, 107, 47, 0.15)", borderBottom: "2px solid rgba(85, 107, 47, 0.15)" };
+    case "tu-bishvat":
+      return { border: "2px solid rgba(39, 174, 96, 0.12)", borderRadius: "6px" };
+    case "yom-haatzmaut":
+      return { border: "2px solid rgba(0, 56, 184, 0.12)", borderRadius: "6px" };
+    case "lag-baomer":
+      return { border: "2px solid rgba(230, 126, 34, 0.12)", borderRadius: "6px" };
+    case "shabbat":
+      return { border: "2px solid rgba(212, 175, 55, 0.12)", borderRadius: "6px" };
+    case "jerusalem":
+      return { border: "2px solid rgba(201, 169, 110, 0.15)", borderRadius: "6px" };
+    case "graduation":
+      return { border: "2px solid rgba(44, 62, 80, 0.1)", borderRadius: "6px" };
+    case "retirement":
+      return { border: "2px solid rgba(212, 175, 55, 0.12)", borderRadius: "8px" };
+    case "anniversary":
+      return { border: "2px solid rgba(192, 57, 43, 0.1)", borderRadius: "8px" };
+    case "bar-mitzvah":
+      return { border: "2px solid rgba(0, 56, 184, 0.1)", borderRadius: "6px" };
+    case "engagement":
+      return { border: "2px solid rgba(212, 175, 55, 0.12)", borderRadius: "8px" };
+    case "housewarming":
+      return { border: "2px solid rgba(139, 115, 85, 0.12)", borderRadius: "8px" };
+    case "memorial":
+      return { border: "1px solid rgba(127, 140, 141, 0.12)" };
+    case "spring-flowers":
+      return { border: "2px solid rgba(233, 30, 99, 0.1)", borderRadius: "8px" };
+    case "autumn-leaves":
+      return { border: "2px solid rgba(230, 126, 34, 0.1)", borderRadius: "6px" };
+    case "ocean":
+      return { border: "2px solid rgba(41, 128, 185, 0.1)", borderRadius: "8px" };
+    case "starry-night":
+      return { border: "1px solid rgba(241, 196, 15, 0.1)", borderRadius: "6px" };
+    case "desert":
+      return { border: "2px solid rgba(201, 169, 110, 0.1)", borderRadius: "6px" };
+    case "rain":
+      return { border: "1px solid rgba(93, 173, 226, 0.12)", borderRadius: "6px" };
     case "clean":
     default:
       return {};
@@ -313,13 +698,35 @@ function getThemeLabel(themeId: ThemeId): string {
     "sukkot": "סוכות",
     "hanukkah": "חנוכה",
     "shavuot": "שבועות",
+    "tu-bishvat": 'ט"ו בשבט',
+    "yom-haatzmaut": "יום העצמאות",
+    "lag-baomer": 'ל"ג בעומר',
+    "shabbat": "שבת",
+    "jerusalem": "ירושלים",
     "wedding": "חתונה",
+    "engagement": "אירוסין",
     "baby": "לידה",
+    "bar-mitzvah": "בר/בת מצווה",
     "birthday": "יום הולדת",
+    "graduation": "סיום לימודים",
+    "retirement": "פרישה",
+    "anniversary": "יום נישואין",
+    "housewarming": "חנוכת בית",
+    "memorial": "יום זיכרון",
     "condolences": "ניחומים",
+    "spring-flowers": "אביב ופרחים",
+    "autumn-leaves": "סתיו ועלים",
+    "ocean": "ים וגלים",
+    "starry-night": "לילה וכוכבים",
+    "desert": "מדבר",
+    "rain": "גשם",
     "formal-legal": "משפטי רשמי",
     "formal-business": "עסקי רשמי",
     "formal-academic": "אקדמי",
+    "formal-medical": "רפואי",
+    "formal-tech": "טכנולוגי",
+    "formal-education": "חינוכי",
+    "formal-military": "צבאי / ביטחוני",
     "clean": "נקי",
   };
   return map[themeId] || "נקי";
@@ -346,12 +753,12 @@ function getTemplateStyles(templateId: TemplateId): React.CSSProperties {
   }
 }
 
-function getPreviewTitle(templateId: TemplateId, toneLabel?: string): string | null {
+function getPreviewTitle(templateId: TemplateId): string | null {
   switch (templateId) {
     case "formal":
-      return toneLabel ? `${toneLabel}` : "מכתב";
+      return null;
     case "modern":
-      return toneLabel || null;
+      return null;
     default:
       return null;
   }
@@ -375,7 +782,7 @@ function getDateString(): string {
   return `${day} ב${months[now.getMonth()]} ${now.getFullYear()}`;
 }
 
-export default function DesignLabModal({ open, onOpenChange, text, toneLabel }: DesignLabModalProps) {
+export default function DesignLabModal({ open, onOpenChange, text }: DesignLabModalProps) {
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateId>("formal");
   const [selectedFont, setSelectedFont] = useState<FontId>("assistant");
   const [themeMode, setThemeMode] = useState<ThemeMode>("clean");
@@ -383,6 +790,8 @@ export default function DesignLabModal({ open, onOpenChange, text, toneLabel }: 
   const [aiReason, setAiReason] = useState<string>("");
   const [loadingAi, setLoadingAi] = useState(false);
   const [festiveTheme, setFestiveTheme] = useState<ThemeId>("purim");
+  const [personalTheme, setPersonalTheme] = useState<ThemeId>("wedding");
+  const [natureTheme, setNatureTheme] = useState<ThemeId>("spring-flowers");
   const [formalTheme, setFormalTheme] = useState<ThemeId>("formal-business");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingWord, setExportingWord] = useState(false);
@@ -391,18 +800,22 @@ export default function DesignLabModal({ open, onOpenChange, text, toneLabel }: 
 
   const currentFont = fonts.find(f => f.id === selectedFont)!;
   const templateStyles = getTemplateStyles(selectedTemplate);
-  const title = getPreviewTitle(selectedTemplate, toneLabel);
+  const title = getPreviewTitle(selectedTemplate);
   const titleStyle = getTitleStyle(selectedTemplate);
 
   useEffect(() => {
     if (themeMode === "festive") {
       setActiveTheme(festiveTheme);
+    } else if (themeMode === "personal") {
+      setActiveTheme(personalTheme);
+    } else if (themeMode === "nature") {
+      setActiveTheme(natureTheme);
     } else if (themeMode === "formal") {
       setActiveTheme(formalTheme);
     } else if (themeMode === "clean") {
       setActiveTheme("clean");
     }
-  }, [themeMode, festiveTheme, formalTheme]);
+  }, [themeMode, festiveTheme, personalTheme, natureTheme, formalTheme]);
 
   const handleAutoDetect = useCallback(async () => {
     if (!text || text.trim().length === 0) {
@@ -417,9 +830,17 @@ export default function DesignLabModal({ open, onOpenChange, text, toneLabel }: 
       const suggested = data.theme as ThemeId;
       setActiveTheme(suggested);
       setAiReason(data.reason || "");
-      if (["purim", "passover", "rosh-hashana", "sukkot", "hanukkah", "shavuot", "wedding", "baby", "birthday", "condolences"].includes(suggested)) {
+      const festiveIds = ["purim", "passover", "rosh-hashana", "sukkot", "hanukkah", "shavuot", "tu-bishvat", "yom-haatzmaut", "lag-baomer", "shabbat", "jerusalem", "birthday", "condolences"];
+      const personalIds = ["wedding", "engagement", "baby", "bar-mitzvah", "graduation", "retirement", "anniversary", "housewarming", "memorial"];
+      const natureIds = ["spring-flowers", "autumn-leaves", "ocean", "starry-night", "desert", "rain"];
+      const formalIds = ["formal-legal", "formal-business", "formal-academic", "formal-medical", "formal-tech", "formal-education", "formal-military"];
+      if (festiveIds.includes(suggested)) {
         setFestiveTheme(suggested);
-      } else if (["formal-legal", "formal-business", "formal-academic"].includes(suggested)) {
+      } else if (personalIds.includes(suggested)) {
+        setPersonalTheme(suggested);
+      } else if (natureIds.includes(suggested)) {
+        setNatureTheme(suggested);
+      } else if (formalIds.includes(suggested)) {
         setFormalTheme(suggested);
       }
     } catch {
@@ -688,6 +1109,40 @@ export default function DesignLabModal({ open, onOpenChange, text, toneLabel }: 
                     <SelectContent>
                       {festiveSubThemes.map(t => (
                         <SelectItem key={t.id} value={t.id} data-testid={`option-festive-${t.id}`}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {themeMode === "personal" && (
+                <div className="mt-3">
+                  <Select value={personalTheme} onValueChange={(v) => setPersonalTheme(v as ThemeId)}>
+                    <SelectTrigger data-testid="select-personal-theme">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {personalSubThemes.map(t => (
+                        <SelectItem key={t.id} value={t.id} data-testid={`option-personal-${t.id}`}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {themeMode === "nature" && (
+                <div className="mt-3">
+                  <Select value={natureTheme} onValueChange={(v) => setNatureTheme(v as ThemeId)}>
+                    <SelectTrigger data-testid="select-nature-theme">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {natureSubThemes.map(t => (
+                        <SelectItem key={t.id} value={t.id} data-testid={`option-nature-${t.id}`}>
                           {t.label}
                         </SelectItem>
                       ))}
